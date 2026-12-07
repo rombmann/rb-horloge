@@ -1,0 +1,8 @@
+# rendus Inventor (680 Mo, regenerables par la regle RB_Rendus) : seuls les controles sont gardes
+renders/*
+!renders/controle_alignement.txt
+!renders/comparaison.png
+# copies de sauvegarde automatiques d'Inventor
+inventor/cao/OldVersions/
+__pycache__/
+tools/preview*.png

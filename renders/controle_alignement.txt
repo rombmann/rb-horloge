@@ -1,0 +1,21 @@
+Boite (rendu brut 2340 px) : centre (np.float64(1169.5), np.float64(1169.5)) attendu (1169.5, 1169.5) ; diametre 2322 attendu 2322.1
+Reference : cadran Python (dial.py)
+  OK  sous-cadran (rehaut) r=8.37mm mesure ( 585.00; 378.01)  attendu ( 584.50; 377.50)  ecart (+0.50;+0.51) px
+  OK  anneau tourbillon r=7.03mm mesure ( 584.99; 818.99)  attendu ( 584.50; 818.50)  ecart (+0.49;+0.49) px
+  OK  guichet JOUR               mesure ( 225.00; 333.00)  attendu ( 224.50; 332.50)  ecart (+0.50;+0.50) px
+  OK  guichet DATE               mesure ( 225.00; 441.00)  attendu ( 224.50; 440.50)  ecart (+0.50;+0.50) px
+  OK  guichet MOIS               mesure ( 918.00; 756.00)  attendu ( 917.50; 755.50)  ecart (+0.50;+0.50) px
+  OK  disque de lune             mesure ( 260.87; 773.80)  attendu ( 260.50; 773.50)  ecart (+0.37;+0.30) px
+Inventor : renders/bg.png  (ecart mesure par rapport au cadran Python)
+  OK  sous-cadran (rehaut) r=8.45mm mesure ( 584.50; 378.25)  attendu ( 584.50; 377.50)  ecart (+0.00;+0.75) px
+  OK  anneau tourbillon r=7.10mm mesure ( 584.36; 818.95)  attendu ( 584.50; 818.50)  ecart (-0.14;+0.45) px
+  OK  guichet JOUR               mesure ( 224.50; 332.50)  attendu ( 225.00; 333.00)  ecart (-0.50;-0.50) px
+  OK  guichet DATE               mesure ( 224.50; 440.50)  attendu ( 225.00; 441.00)  ecart (-0.50;-0.50) px
+  OK  guichet MOIS               mesure ( 917.50; 755.50)  attendu ( 918.00; 756.00)  ecart (-0.50;-0.50) px
+  OK  disque de lune             mesure ( 260.46; 773.42)  attendu ( 260.87; 773.80)  ecart (-0.41;-0.38) px
+Rubis des aiguilles (hm)
+  OK  hm/000.png                 mesure ( 584.50; 377.59)  attendu ( 584.50; 377.50)  ecart (+0.00;+0.09) px
+  OK  hm/135.png                 mesure ( 584.50; 377.59)  attendu ( 584.50; 377.50)  ecart (+0.00;+0.09) px
+Rubis de la cage (tb)
+  OK  tb/000.png                 mesure ( 584.50; 818.59)  attendu ( 584.50; 818.50)  ecart (+0.00;+0.09) px
+  OK  tb/030.png                 mesure ( 584.50; 818.59)  attendu ( 584.50; 818.50)  ecart (+0.00;+0.09) px
