@@ -2,7 +2,8 @@
 // Assemble à la volée une montre animée (balancier + trotteuse) qui démarre
 // à la seconde exacte où le mail est ouvert, puis tourne DUREE minutes (heure suisse).
 
-const DEPOT = "https://raw.githubusercontent.com/rombmann/rb-horloge/main/live";
+// Version figée des images (empêche Cloudflare de servir d'anciennes copies)
+const DEPOT = "https://raw.githubusercontent.com/rombmann/rb-horloge/f8d4b42e22ba13343d3653fb7059ac52f866edf8/live";
 const DUREE = 2; // minutes d'animation après l'ouverture
 
 const pad = (n) => String(n).padStart(2, "0");
