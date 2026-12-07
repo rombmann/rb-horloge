@@ -26,11 +26,11 @@ def build(url,title):
      cell('Formation','<a href="https://www.cpnv.ch/formations/mct" style="color:#0563c1;">cpnv.ch/formations/mct</a>'),
      cell('Site','<a href="https://www.cpnv.ch" style="color:#0563c1;">cpnv.ch</a>'),cell('Feuille','1/1')])
     return f'''<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>{title}</title></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>{title}</title></head>
 <body style="background:#ffffff;margin:20px;">
 <table cellpadding="0" cellspacing="0" border="0" width="720" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;border:2px solid {INK};">
  <tr>
-  <td colspan="2" bgcolor="{DK}" style="background:{DK};padding:26px 10px 18px 24px;vertical-align:top;border:{B};border-right:0;">
+  <td colspan="2" bgcolor="{DK}" style="background:{DK};background-image:linear-gradient({DK},{DK});padding:26px 10px 18px 24px;vertical-align:top;border:{B};border-right:0;">
    <div style="font-size:7pt;letter-spacing:3px;color:#7b8794;">CALIBRE RB-26 · GRANDE COMPLICATION</div>
    <div style="font-size:22pt;font-weight:bold;letter-spacing:1px;color:#e8ebef;line-height:1.25;padding-top:4px;">Romain Bachmann</div>
    <div style="font-size:8pt;font-weight:bold;letter-spacing:1.5px;color:{G};">STAGIAIRE · MODULES COMPLÉMENTAIRES TECHNIQUES</div>
@@ -43,17 +43,17 @@ def build(url,title):
     <td style="border-top:1px solid #3a424c;padding:10px 0 0 14px;vertical-align:middle;">{dig}</td>
    </tr></table>
   </td>
-  <td colspan="2" width="260" bgcolor="{DK}" style="background:{DK};padding:12px 14px 12px 0;vertical-align:middle;border:{B};border-left:0;">{watch}</td>
+  <td colspan="2" width="260" bgcolor="{DK}" style="background:{DK};background-image:linear-gradient({DK},{DK});padding:12px 14px 12px 0;vertical-align:middle;border:{B};border-left:0;">{watch}</td>
  </tr>
  <tr>
-  <td rowspan="2" width="96" style="border:{B};border-left:5px solid {G};padding:8px;text-align:center;vertical-align:middle;background:#ffffff;">
-   <img src="https://www.cpnv.ch/app/uploads/logoVD-monochrome-noir.png" alt="Canton de Vaud" height="78" style="height:78px;width:auto;border:0;">
+  <td rowspan="2" width="96" style="border:{B};border-left:5px solid {G};padding:3px;text-align:center;vertical-align:middle;background:#ffffff;">
+   <img src="{url('s','vd')}" alt="Canton de Vaud" width="55" height="88" style="width:55px;height:88px;border:0;">
   </td>
   {cell('Établissement','<b>Centre professionnel du Nord vaudois</b><br>Département de l\'enseignement et de la formation (DEF)','width="330"')}
   {cell('Adresse','Ruelle Vautier 10<br>1400 Yverdon-les-Bains','colspan="2"')}
  </tr>
  <tr>
-  {cell('Téléphone','+41 [ton numéro]')}
+  {cell('Téléphone','<a href="tel:+41763605709" style="color:'+INK+';text-decoration:none;">+41&nbsp;76&nbsp;360&nbsp;57&nbsp;09</a>')}
   {cell('E-mail','<a href="mailto:romain.bachmann@eduvaud.ch" style="color:'+INK+';text-decoration:none;">romain.bachmann@eduvaud.ch</a>','colspan="2"')}
  </tr>
  <tr><td colspan="4" style="padding:0;border:{B};">
