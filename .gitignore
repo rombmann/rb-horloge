@@ -6,3 +6,6 @@ renders/*
 inventor/cao/OldVersions/
 __pycache__/
 tools/preview*.png
+!renders/bonus/
+renders/bonus/*
+!renders/bonus/RB-26_*

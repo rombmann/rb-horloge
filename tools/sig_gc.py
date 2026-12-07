@@ -35,6 +35,7 @@ def build(url,title):
    <div style="font-size:22pt;font-weight:bold;letter-spacing:1px;color:#e8ebef;line-height:1.25;padding-top:4px;">Romain Bachmann</div>
    <div style="font-size:8pt;font-weight:bold;letter-spacing:1.5px;color:{G};">STAGIAIRE · MODULES COMPLÉMENTAIRES TECHNIQUES</div>
    <div style="font-size:7.5pt;color:#9aa5b1;line-height:1.6;padding-top:14px;">Tourbillon · quantième perpétuel · phase de lune<br>réserve de marche · lever et coucher du soleil à Yverdon</div>
+   <div style="font-size:6.5pt;letter-spacing:1px;color:#7b8794;line-height:1.5;padding-top:6px;">Calibre modélisé et rendu sous <span style="color:{G};">Autodesk Inventor</span></div>
    <table cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;border-collapse:collapse;"><tr>
     <td style="border-top:1px solid #3a424c;padding-top:10px;vertical-align:middle;">
      <div style="font-size:6.5pt;letter-spacing:2px;color:#7b8794;line-height:1.5;">HEURE SUISSE<br>EN DIRECT</div>
