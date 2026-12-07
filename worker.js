@@ -101,7 +101,7 @@ async function chiffres() {
 
 
 // ======================= GRANDE COMPLICATION =======================
-const DEPOT_GC = "https://raw.githubusercontent.com/rombmann/rb-horloge/1ca7db8dd062b55123e210cf53a73f46239d5155/gc";
+const DEPOT_GC = "https://raw.githubusercontent.com/rombmann/rb-horloge/9900f6ebe29fed2d7fab804c2f57f4aa6c08602e/gc";
 
 async function gcBin(chemin) {
   const r = await fetch(DEPOT_GC + chemin, CACHE);
