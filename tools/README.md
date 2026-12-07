@@ -24,6 +24,24 @@ python sig_gc.py
 Les guichets (jour, date, mois), la lune, l'aiguille de réserve de marche et la ligne du soleil
 restent dessinés par `dial.py` par-dessus le rendu.
 
+Avec des rendus Inventor, `gen.py` stabilise les séquences hm/tb avant l'encodage : un pixel garde sa
+valeur tant que sa couleur reste à ±6 niveaux (bruit d'ombres du rendu), ce qui divise les deltas par
+~2 sans perte visible. `RB_STAB=0` désactive, `RB_STAB=n` change la tolérance.
+
+### Produire les rendus (Inventor 2027, projet `inventor/cao/RB-26.ipj`)
+Dans `RB-26.iam`, règles iLogic internes (sources dans `inventor/ilogic/`) :
+- `RB_Rendus` : `Mode=test` (bg, hm 000/135, tb 000/030) ou `all` (841 images) → `renders/raw/` (2340 px, fond transparent)
+- `RB_Eclatee` : `Mode=eclater` / `assembler` / `rendu` (vue éclatée) / `anim` (240 images d'animation)
+
+Puis :
+```
+py inventor_post.py --watch     # raw 2340 px -> renders/ 1170 px sur fond #0D1015 (lancer pendant les rendus)
+py inventor_check.py            # calage des centres (±1 px) contre le cadran Python
+py inventor_preview.py 135 30   # comparaison Inventor / Python -> renders/comparaison.png
+py inventor_local.py ..\gc      # signature reconstruite comme par le Worker -> renders/local/signature_locale.html
+py inventor_anim.py --video     # animation éclatée -> renders/bonus/RB-26_animation.mp4 / .gif
+```
+
 ## Mise en ligne
 1. Commit + push du dossier `gc/`, noter le SHA complet du commit.
 2. Cloudflare → Workers & Pages → `rb-horloge` → Edit code : remplacer le SHA dans la ligne

@@ -62,11 +62,23 @@ def delta(prev,cur,delay):
     ys,xs=np.where(m); a,b,c,d=xs.min(),xs.max()+1,ys.min(),ys.max()+1
     sub=np.where(m,cur,255)[c:d,a:b]
     return frame(sub.flatten().tolist(),b-a,d-c,left=int(a),top=int(c),delay=delay,disposal=1,transp=255)
+STAB=int(os.environ.get('RB_STAB','6'))  # tolerance de stabilisation (niveaux sur 255), 0 = desactivee
+def stabilise(imgs,t=STAB):
+    """Rendus Inventor : supprime le bruit d'eclairage entre images (ombres, occlusion ambiante).
+    Un pixel garde sa valeur precedente tant que sa vraie couleur reste a +-t niveaux de celle-ci :
+    l'ecart avec le rendu reste borne a t (aucune derive), et les deltas ne contiennent plus que le vrai mouvement."""
+    if t<=0: return imgs
+    out=[np.asarray(imgs[0]).astype(np.int16)]
+    for im in imgs[1:]:
+        cur=np.asarray(im).astype(np.int16); prev=out[-1]
+        keep=(np.abs(cur-prev).max(-1)<=t)[...,None]
+        out.append(np.where(keep,prev,cur))
+    return [Image.fromarray(a.astype(np.uint8)) for a in out]
 def seq(name,states,painter,period_delay):
     """keyframes for every state + deltas i->i+1 (cyclic)"""
     os.makedirs(f'{O}/{name}/k',exist_ok=True)
     if RENDERS and os.path.isdir(f'{RENDERS}/{name}'):
-        imgs=[render(name,lambda p: None,load_full(f'{RENDERS}/{name}/{s:03d}.png')) for s in states]
+        imgs=stabilise([render(name,lambda p: None,load_full(f'{RENDERS}/{name}/{s:03d}.png')) for s in states])
     else:
         imgs=[render(name,lambda p,s=s: painter(p,s)) for s in states]
     pal,pq=palette_from([imgs[i] for i in np.linspace(0,len(imgs)-1,6).astype(int)])
