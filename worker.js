@@ -2,7 +2,7 @@
 // Sert l'image de la montre (/m.gif) et l'heure numérique (/d.png)
 // correspondant à l'heure suisse au moment où le mail est ouvert.
 
-// ⚠️ Remplace rombmann par ton nom d'utilisateur GitHub :
+// Dépôt GitHub contenant les images :
 const DEPOT = "https://raw.githubusercontent.com/rombmann/rb-horloge/main";
 
 export default {
