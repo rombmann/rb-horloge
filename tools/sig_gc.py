@@ -22,7 +22,7 @@ def cell(label,value,extra=''):
 def build(url,title):
     watch=build_tree(L['tree'],url)
     dig=T('<tr>'+''.join(f'<td {TD}>{x}</td>' for x in [img(url('g','hh'),32,40),img(url('g','colon'),10,40),img(url('g','mm'),32,40),img(url('g','colon'),10,40),img(url('g','ss'),32,40)])+'</tr>')
-    bottom=''.join([cell('Calibre','RB-26 Grande Complication'),cell('Fréquence','21&nbsp;600&nbsp;A/h'),cell('Tolérance','±&nbsp;0 retard'),
+    bottom=''.join([cell('Calibre','RB-26 Grande Complication'),cell('Tolérance','±&nbsp;0 retard'),cell('CAO','<b style="color:'+G+';">Autodesk&nbsp;Inventor</b>'),
      cell('Formation','<a href="https://www.cpnv.ch/formations/mct" style="color:#0563c1;">cpnv.ch/formations/mct</a>'),
      cell('Site','<a href="https://www.cpnv.ch" style="color:#0563c1;">cpnv.ch</a>'),cell('Feuille','1/1')])
     return f'''<!DOCTYPE html>
@@ -34,8 +34,10 @@ def build(url,title):
    <div style="font-size:7pt;letter-spacing:3px;color:#7b8794;">CALIBRE RB-26 · GRANDE COMPLICATION</div>
    <div style="font-size:22pt;font-weight:bold;letter-spacing:1px;color:#e8ebef;line-height:1.25;padding-top:4px;">Romain Bachmann</div>
    <div style="font-size:8pt;font-weight:bold;letter-spacing:1.5px;color:{G};">STAGIAIRE · MODULES COMPLÉMENTAIRES TECHNIQUES</div>
-   <div style="font-size:7.5pt;color:#9aa5b1;line-height:1.6;padding-top:14px;">Tourbillon · quantième perpétuel · phase de lune<br>réserve de marche · lever et coucher du soleil à Yverdon</div>
-   <div style="font-size:6.5pt;letter-spacing:1px;color:#7b8794;line-height:1.5;padding-top:6px;">Calibre modélisé et rendu sous <span style="color:{G};">Autodesk Inventor</span></div>
+   <div style="font-size:7.5pt;color:#9aa5b1;line-height:1.6;padding-top:14px;">Tourbillon · quantième perpétuel · phase de lune<br>réserve de marche · lever et coucher du soleil</div>
+   <table cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-collapse:collapse;"><tr>
+    <td style="border:1px solid {G};border-left:4px solid {G};padding:4px 10px;font-size:7pt;letter-spacing:1.5px;color:#9aa5b1;line-height:1.3;">CONÇU ET RENDU EN 3D SOUS <b style="color:#e8ebef;">AUTODESK</b>&nbsp;<b style="color:{G};">INVENTOR&nbsp;2027</b></td>
+   </tr></table>
    <table cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;border-collapse:collapse;"><tr>
     <td style="border-top:1px solid #3a424c;padding-top:10px;vertical-align:middle;">
      <div style="font-size:6.5pt;letter-spacing:2px;color:#7b8794;line-height:1.5;">HEURE SUISSE<br>EN DIRECT</div>
