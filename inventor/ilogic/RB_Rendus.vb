@@ -29,6 +29,7 @@ Sub Main()
     For j As Integer = Arg("Debut", 0) To Arg("Fin", 119) : Tb(v, dossier, j) : Next
   End If
   Pose(0, 0, 0) : Hands(True)
+  iLogicVb.RunRule("RB_Mouvement")   ' remet le rouage lie au parametre Minutes
   Logger.Info("Rendus termines (" & mode & ")")
 End Sub
 

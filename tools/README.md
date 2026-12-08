@@ -32,6 +32,15 @@ valeur tant que sa couleur reste à ±6 niveaux (bruit d'ombres du rendu), ce qu
 Dans `RB-26.iam`, règles iLogic internes (sources dans `inventor/ilogic/`) :
 - `RB_Rendus` : `Mode=test` (bg, hm 000/135, tb 000/030) ou `all` (841 images) → `renders/raw/` (2340 px, fond transparent)
 - `RB_Eclatee` : `Mode=eclater` / `assembler` / `rendu` (vue éclatée) / `anim` (240 images d'animation)
+- `RB_Mouvement` : lie tout le rouage au paramètre utilisateur `Minutes` (minutes depuis 12:00) par équations
+  (rapports de dents et phases d'engrènement). Changer `Minutes` fait tourner barillet, roues, cage du tourbillon,
+  pignon d'échappement (roulant sur la roue fixe), minuterie et aiguilles. `RB_Rendus` et `RB_Eclatee` la relancent à la fin.
+- `RB_Barillet.vb` (script, à exécuter une fois dans `RB-26.iam`, relançable) : intérieur du barillet.
+  Tambour creux + ressort spiral (13 spires, lame 0,07 mm) + couvercle (corps « Couvercle », masqué) dans `Barillet.ipt` ;
+  pièces fixes `ArbreBarillet.ipt` (arbre, bonde, rochet 24 dents) et `Cliquet.ipt` (pilier + bras).
+- `RB_Animer` : animation en direct dans la fenêtre Inventor (clic droit > Exécuter la règle, puis choix du mode) :
+  `tourbillon` (1 min en 360 images), `minutes` (1 h), `heures` (12 h). Masque boîte, cadran, disques et pont
+  pendant l'animation, puis remet `Minutes` et la visibilité comme avant (~35 images/s).
 
 Puis :
 ```

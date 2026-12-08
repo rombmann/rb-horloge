@@ -14,6 +14,8 @@ Dim T As String(,) = {
   {"Boite:1", "", "-16"},
   {"Platine:1", "", "0"},
   {"Barillet:1", "Flush:8", "5"},
+  {"ArbreBarillet:1", "", "5"},
+  {"Cliquet:1", "", "5"},
   {"RoueMoyenne:1", "Flush:7", "5"},
   {"RoueCentre:1", "Flush:1", "8"},
   {"RoueFixe:1", "", "12"},
@@ -46,6 +48,7 @@ Sub Main()
     Appliquer(0)
   End If
   If mode = "anim" Then Anim(d & "\anim\raw", Arg("Debut", 0), Arg("Fin", NIM - 1))
+  If mode = "anim" Then iLogicVb.RunRule("RB_Mouvement")   ' remet le rouage lie au parametre Minutes
 End Sub
 Function Arg(n As String, v As Integer) As Integer
   If RuleArguments.Exists(n) Then Return CInt(RuleArguments(n))
