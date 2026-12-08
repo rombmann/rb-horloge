@@ -21,6 +21,7 @@ Dim T As String(,) = {
   {"RoueFixe:1", "", "12"},
   {"CageTourbillon:1", "Flush:9", "16"},
   {"Echappement:1", "Flush:11", "0"},
+  {"Ancre:1", "Flush Ancre", "0"},
   {"Balancier:1", "Flush:10", "5"},
   {"Chaussee:1", "Flush:2", "22"},
   {"RoueMinuterie:1", "Flush:6", "22"},
