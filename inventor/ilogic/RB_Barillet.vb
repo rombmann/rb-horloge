@@ -8,6 +8,10 @@
 '    rochet 24 dents en dents de scie R 2,50-2,80, Z 3,13-3,37 (sous le cadran, Z 3,40)
 '  Cliquet.ipt (fixe) : pilier R 0,30 pose sur la platine a 8,76 mm de l'axe (hors de la roue R 8,20),
 '    bras Z 3,13-3,37 dont le bec tombe dans un creux du rochet
+' Sens (vus cote cadran) : le barillet tourne en sens anti-horaire (il engrene sur le pignon de centre,
+' qui tourne en sens horaire avec l'aiguille des minutes). Le ressort s'ouvre donc en sens horaire de la
+' bonde vers la paroi : en se detendant il pousse le tambour en sens anti-horaire. Le remontage tourne
+' l'arbre en sens anti-horaire ; le cliquet bloque le sens horaire (couple du ressort sur l'arbre).
 Class ThisRule
 Const DIR As String = "C:\ProjetSignature\rb-horloge\inventor\cao\"
 Const BX As Double = -7.967, BY As Double = 3.24
@@ -44,7 +48,7 @@ Sub Main()
   Dim pts As New List(Of Point2d)
   For k As Integer = 0 To 23
     Dim a As Double = Math.PI - st + k * st          ' face radiale d'une dent a 180 deg (en face du cliquet)
-    pts.Add(PolarPt(2.5, a)) : pts.Add(PolarPt(2.8, a + 0.97 * st))
+    pts.Add(PolarPt(2.5, -a)) : pts.Add(PolarPt(2.8, -(a + 0.97 * st)))   ' rampes en sens horaire : remontage anti-horaire
   Next
   Dim sk As PlanarSketch = SkZ(3.13) : ClosedPoly(sk, pts)
   Ext(sk, 0.24, PartFeatureOperationEnum.kJoinOperation, "Rochet").Appearance = App("acier")
@@ -52,8 +56,8 @@ Sub Main()
 
   ' ---------- 3. cliquet ----------
   isNew = StartPart("Cliquet")
-  Cyl(-8.75, -0.45, 0.3, 1.9, 3.37, "Pilier de cliquet", "acier")
-  Dim arm As New List(Of Point2d) From {P2(-8.75, -0.2), P2(-3.2, -0.2), P2(-2.62, -0.03), P2(-2.75, -0.25), P2(-3.2, -0.7), P2(-8.75, -0.7)}
+  Cyl(-8.75, 0.35, 0.3, 1.9, 3.37, "Pilier de cliquet", "acier")
+  Dim arm As New List(Of Point2d) From {P2(-8.75, 0.15), P2(-3.2, 0.15), P2(-2.62, 0.03), P2(-2.75, 0.25), P2(-3.2, 0.55), P2(-8.75, 0.55)}
   sk = SkZ(3.13) : ClosedPoly(sk, arm)
   Ext(sk, 0.24, PartFeatureOperationEnum.kJoinOperation, "Bras de cliquet").Appearance = App("acier")
   EndPart("Cliquet", isNew)
@@ -102,16 +106,16 @@ Sub Spiral(r0 As Double, r1 As Double, n As Integer, e As Double, z0 As Double, 
   Dim ins As ObjectCollection = ThisApplication.TransientObjects.CreateObjectCollection()
   For i As Integer = 0 To nPts
     Dim t As Double = 2 * Math.PI * n * i / nPts
-    ins.Add(PolarPt(r0 + p * t / (2 * Math.PI), t + Math.PI / 2))
+    ins.Add(PolarPt(r0 + p * t / (2 * Math.PI), Math.PI / 2 - t))
   Next
   Dim sA As SketchSpline = sk.SketchSplines.Add(ins)
   Dim tEnd As Double = 2 * Math.PI * n
-  Dim l1 As SketchLine = sk.SketchLines.AddByTwoPoints(sA.EndSketchPoint, PolarPt(r0 + p * n + e, tEnd + Math.PI / 2))
+  Dim l1 As SketchLine = sk.SketchLines.AddByTwoPoints(sA.EndSketchPoint, PolarPt(r0 + p * n + e, Math.PI / 2 - tEnd))
   Dim outs As ObjectCollection = ThisApplication.TransientObjects.CreateObjectCollection()
   outs.Add(l1.EndSketchPoint)
   For i As Integer = nPts - 1 To 1 Step -1
     Dim t As Double = 2 * Math.PI * n * i / nPts
-    outs.Add(PolarPt(r0 + e + p * t / (2 * Math.PI), t + Math.PI / 2))
+    outs.Add(PolarPt(r0 + e + p * t / (2 * Math.PI), Math.PI / 2 - t))
   Next
   outs.Add(PolarPt(r0 + e, Math.PI / 2))
   Dim sB As SketchSpline = sk.SketchSplines.Add(outs)
