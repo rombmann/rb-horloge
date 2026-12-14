@@ -25,12 +25,12 @@ GitHub Actions donne une vraie machine Linux, avec Python, numpy et Pillow, pend
 | Fichier | Rôle |
 |---|---|
 | `evolution.py` | cinématique de la jambe, mesures de la marche, note, algorithme génétique, état sauvegardable |
-| `rendu.py` | bandeau GIF 716 × 132 px (paire de jambes animée, mesures, courbe d'évolution) |
+| `rendu.py` | image animée 600 × 250 px, environ 300 Ko (jambe en vraies pièces, mesures, courbe d'évolution) |
 | `cloud.py` | une exécution : relire l'état, minuit, générations, bandeau, renvoi au serveur |
 | `requirements.txt` | numpy, Pillow |
 | `../.github/workflows/marcheur.yml` | planification GitHub Actions (toutes les 10 min + bouton manuel) |
 | `../worker.js` | le Worker Cloudflare, avec les routes du marcheur (fonction `marcheur`) |
-| `bloc_signature.py` | bloc HTML ajouté sous la signature ; `--apercu` écrit `apercu_signature.html` |
+| `signature_marcheur.py` | signature séparée → `Signature Marcheur.html` ; `--apercu` écrit `apercu_signature.html` |
 
 Essai sur PC sans serveur : `py cloud.py --local`. Chaque lancement compte comme une exécution : l'état
 est gardé dans `etat.json` et l'image écrite dans `bandeau.gif`.
@@ -111,9 +111,15 @@ gaussienne (15 % des gènes, σ = 4 % de la plage) · 3 immigrants aléatoires p
 - **Votes.** Deux votes exactement simultanés peuvent n'en compter qu'un (lecture puis écriture), sans
   conséquence ici. Aucune donnée personnelle n'est enregistrée, seulement des totaux.
 
-## Ajout à la signature
-`py bloc_signature.py` imprime le bloc à ajouter **sous** la signature (dernière ligne du grand tableau,
-`colspan="4"`) : la position des tuiles du cadran ne change pas. L'image utilise la même redirection
-anti-cache que les autres pièces animées (sinon le nouvel Outlook garde l'ancien bandeau en mémoire).
+## Signature séparée
+Le marcheur a **sa propre signature**, indépendante de la signature horlogerie RB-26 (qui reste inchangée) :
+`py marcheur/signature_marcheur.py` écrit `Signature Marcheur.html` à la racine du dépôt. Même charte (fond
+sombre, vert, cartouche blanc), largeur 604 px. L'image utilise la même redirection anti-cache que les autres
+pièces animées (sinon le nouvel Outlook garde l'ancienne image en mémoire jusqu'à son redémarrage).
 Les liens de vote mènent à une page avec un bouton **Confirmer** : les robots anti-virus des messageries
 (Outlook Safe Links, etc.) ouvrent les liens mais n'envoient pas les formulaires, ils ne votent donc pas.
+
+### Qualité de l'image
+La géométrie est dessinée 3 fois plus grand puis réduite (bords lisses). Le texte est écrit directement à la
+taille finale, donc net. Une palette commune de 64 couleurs est calculée sur plusieurs images (pas de scintillement).
+30 images par tour de manivelle. Sans la grille de fond, qui coûtait 150 Ko, le GIF pèse environ 300 Ko.

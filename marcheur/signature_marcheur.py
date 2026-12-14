@@ -1,0 +1,71 @@
+# -*- coding: utf-8 -*-
+"""
+Signature séparée « Le mécanisme qui apprend à marcher » (indépendante de la signature horlogerie).
+
+  py marcheur/signature_marcheur.py            -> écrit « Signature Marcheur.html » à la racine du dépôt
+  py marcheur/signature_marcheur.py --apercu   -> idem avec l'image locale marcheur/bandeau.gif (essai)
+
+Même charte que la signature RB-26 (fond sombre, vert, cartouche blanc), largeur 604 px.
+L'image animée (600 x 250) est servie par le Worker avec la redirection anti-cache.
+"""
+import os, sys
+
+SERVEUR = "https://rb-horloge.rombmann.workers.dev"
+V = "?v=m1"
+INK = "#1f2933"; G = "#6a9a4a"; DK = "#0d1015"; B = f"1px solid {INK}"
+ICI = os.path.dirname(os.path.abspath(__file__))
+
+
+def cell(label, value, extra=""):
+    return f'''<td {extra} style="border:{B};padding:4px 8px 5px 8px;vertical-align:top;background:#ffffff;">
+<div style="font-size:6.5pt;letter-spacing:1px;color:#7b8794;text-transform:uppercase;line-height:1.2;">{label}</div>
+<div style="font-size:9pt;color:{INK};line-height:1.3;">{value}</div></td>'''
+
+
+def badge(html):
+    return (f'<td style="border:1px solid {G};border-left:4px solid {G};padding:4px 10px;font-size:7pt;'
+            f'letter-spacing:1.5px;color:#9aa5b1;line-height:1.3;">{html}</td>')
+
+
+def signature(src_anim):
+    vote = lambda c, t: f'<a href="{SERVEUR}/v/{c}" style="color:{G};text-decoration:none;font-weight:bold;">{t}</a>'
+    sombre = f'bgcolor="{DK}" style="background:{DK};background-image:linear-gradient({DK},{DK});'
+    return f'''<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Signature – Romain Bachmann</title></head>
+<body style="background:#ffffff;margin:20px;">
+<table cellpadding="0" cellspacing="0" border="0" width="604" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;border:2px solid {INK};">
+ <tr>
+  <td colspan="3" {sombre}padding:20px 22px 14px 22px;vertical-align:top;">
+   <div style="font-size:7pt;letter-spacing:3px;color:#7b8794;">LE MÉCANISME QUI APPREND À MARCHER</div>
+   <div style="font-size:20pt;font-weight:bold;letter-spacing:1px;color:#e8ebef;line-height:1.25;padding-top:4px;">Romain Bachmann</div>
+   <div style="font-size:8pt;font-weight:bold;letter-spacing:1.5px;color:{G};">STAGIAIRE · MODULES COMPLÉMENTAIRES TECHNIQUES</div>
+   <div style="font-size:7.5pt;color:#9aa5b1;line-height:1.6;padding-top:10px;">Chaque jour, un algorithme génétique invente une jambe mécanique à 8 barres<br>en partant de barres tirées au hasard. Ci-dessous : le meilleur mécanisme du moment.</div>
+   <table cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-collapse:collapse;"><tr>
+    {badge(f'CALCULÉ DANS LE CLOUD · <b style="color:#e8ebef;">GITHUB</b>&nbsp;<b style="color:{G};">ACTIONS</b> · <b style="color:#e8ebef;">CLOUDFLARE</b>&nbsp;<b style="color:{G};">WORKERS</b>')}
+   </tr></table>
+  </td>
+ </tr>
+ <tr><td colspan="3" {sombre}padding:0;line-height:0;font-size:0;"><img src="{src_anim}" width="600" height="250" alt="Le mécanisme qui apprend à marcher – inventé en direct par un algorithme génétique" style="display:block;width:600px;height:250px;border:0;margin:0 auto;"></td></tr>
+ <tr><td colspan="3" {sombre}padding:7px 22px 9px 22px;font-size:7pt;letter-spacing:1.5px;color:#9aa5b1;border-top:1px solid #3a424c;">VOTEZ POUR L'ESPÈCE DE DEMAIN&nbsp;:&nbsp; {vote("pas", "PAS LONG")} &nbsp;·&nbsp; {vote("plat", "PIED PLAT")} &nbsp;·&nbsp; {vote("compact", "COMPACT")} &nbsp;<span style="color:#7b8794;">· VOTE ANONYME</span></td></tr>
+ <tr>
+  <td rowspan="2" width="80" style="border:{B};border-left:5px solid {G};padding:3px;text-align:center;vertical-align:middle;background:#ffffff;">
+   <img src="{SERVEUR}/s/vd.png?v=gc2" alt="Canton de Vaud" width="46" height="74" style="width:46px;height:74px;border:0;">
+  </td>
+  {cell('Établissement', '<b>Centre professionnel du Nord vaudois</b><br>Département de l\'enseignement et de la formation (DEF)')}
+  {cell('Adresse', 'Ruelle Vautier 10<br>1400 Yverdon-les-Bains')}
+ </tr>
+ <tr>
+  {cell('Téléphone', '<a href="tel:+41763605709" style="color:' + INK + ';text-decoration:none;">+41&nbsp;76&nbsp;360&nbsp;57&nbsp;09</a>')}
+  {cell('E-mail', '<a href="mailto:romain.bachmann@eduvaud.ch" style="color:' + INK + ';text-decoration:none;">romain.bachmann@eduvaud.ch</a>')}
+ </tr>
+</table>
+</body></html>'''
+
+
+if __name__ == "__main__":
+    if "--apercu" in sys.argv:
+        out, src = os.path.join(ICI, "apercu_signature.html"), "bandeau.gif"
+    else:
+        out, src = os.path.join(ICI, "..", "Signature Marcheur.html"), f"{SERVEUR}/marcheur.gif{V}"
+    open(out, "w", encoding="utf-8").write(signature(src))
+    print("écrit :", os.path.normpath(out))
