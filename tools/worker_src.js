@@ -382,11 +382,7 @@ async function marcheur(request, env, url, ctx) {
       const lances = (contribs.lances || []).filter((t) => maintenant - t < 86_400_000);
       if (env.GITHUB_TOKEN && lances.length < 40 && maintenant - (lances[lances.length - 1] || 0) > 120_000) {
         contribs.lances = lances.concat([maintenant]);
-        const lancer = fetch("https://api.github.com/repos/rombmann/rb-horloge/actions/workflows/marcheur.yml/dispatches", {
-          method: "POST", body: JSON.stringify({ ref: "main" }),
-          headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "rb-horloge" },
-        }).catch(() => null);
-        if (ctx) ctx.waitUntil(lancer);
+        if (ctx) ctx.waitUntil(lancerCalcul(env).catch(() => null));
       }
       await env.MARCHEUR.put("contribs", JSON.stringify(contribs));
       const votes = (await env.MARCHEUR.get("votes", "json")) || {};
@@ -405,6 +401,29 @@ async function marcheur(request, env, url, ctx) {
     return new Response(pageContribuer(critere), { headers: { "Content-Type": "text/html; charset=utf-8", ...SANS_CACHE } });
   }
   return null;
+}
+
+// ===== minuteur Cloudflare : lance le calcul sur GitHub Actions =====
+// Déclencheur « Cron Trigger » du Worker : */10 * * * * (toutes les 10 min, très ponctuel, gratuit).
+// Le Worker ne calcule rien lui-même (10 ms de processeur au plus) : il demande seulement à GitHub
+// de lancer le workflow marcheur.yml (« workflow_dispatch »). Il faut le secret GITHUB_TOKEN :
+// jeton GitHub « fine-grained », limité au dépôt rb-horloge, permission « Actions : Read and write ».
+function lancerCalcul(env) {
+  return fetch("https://api.github.com/repos/rombmann/rb-horloge/actions/workflows/marcheur.yml/dispatches", {
+    method: "POST", body: JSON.stringify({ ref: "main" }),
+    headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "rb-horloge" },
+  });
+}
+async function minuteur(env) {
+  if (!env.MARCHEUR) return "KV non lié";
+  if (!env.GITHUB_TOKEN) return "secret GITHUB_TOKEN absent : rien n'est lancé";
+  // si un calcul a eu lieu il y a moins de 8 min (contribution, bouton manuel, planification GitHub),
+  // on n'en relance pas : protège le quota gratuit de 1000 écritures KV par jour
+  const etat = await env.MARCHEUR.get("etat", "json");
+  if (etat && Date.now() - etat.derniere * 1000 < 8 * 60_000) return "calcul récent : rien à faire";
+  const r = await lancerCalcul(env);
+  return r.status === 204 ? "calcul lancé sur GitHub" : "GitHub a répondu " + r.status + " : " + (await r.text()).slice(0, 200);
 }
 
 // ===== page du lecteur : en 3 écrans (choisir, regarder la course, voir le résultat) =====
@@ -628,6 +647,9 @@ if (pre && OBJ[pre]) document.querySelector(".carte[data-c=" + pre + "]").classL
 }
 
 export default {
+  async scheduled(event, env, ctx) {      // minuteur Cloudflare (voir « minuteur » plus haut)
+    ctx.waitUntil(minuteur(env).then((m) => console.log("minuteur :", m), (e) => console.log("minuteur, erreur :", String(e))));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const chemin = url.pathname;

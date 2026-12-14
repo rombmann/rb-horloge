@@ -1,12 +1,12 @@
-# « Le mécanisme qui apprend à marcher » : une étape de l'évolution toutes les 10 minutes.
+# « Le robot qui apprend à marcher » : une étape de l'évolution toutes les 10 minutes.
 # Calculateur gratuit : GitHub Actions (illimité pour un dépôt public).
 # Le secret MARCHEUR_SECRET se règle dans GitHub : Settings > Secrets and variables > Actions.
 name: Marcheur
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"     # GitHub peut retarder ou sauter des passages : cloud.py rattrape le temps écoulé
-  workflow_dispatch:           # bouton « Run workflow » pour lancer à la main
+  # Pas de « schedule » GitHub (peu fiable, jamais démarré ici) : c'est le minuteur Cloudflare (Cron Trigger
+  # du Worker, toutes les 10 min) qui lance ce workflow, avec le secret GITHUB_TOKEN du Worker.
+  workflow_dispatch:           # lancé par le minuteur Cloudflare, par une contribution, ou à la main
 
 concurrency:
   group: marcheur              # jamais deux exécutions en même temps (l'état serait écrasé)

@@ -103,9 +103,15 @@ gaussienne (15 % des gènes, σ = 4 % de la plage) · 3 immigrants aléatoires p
    *Actions* → *Marcheur* → *Run workflow* pour le premier lancement. Ensuite, il tourne seul.
 
 **Limites à connaître**
-- **Retards de GitHub.** Les tâches planifiées peuvent être retardées de quelques minutes, voire sautées
-  aux heures chargées. `cloud.py` calcule les générations d'après le temps réellement écoulé (rattrapage
-  jusqu'à 3 h), donc le rythme de 480 générations par jour est respecté.
+- **Retards de GitHub → minuteur Cloudflare.** La planification de GitHub (`cron` du workflow) n'est pas
+  fiable : retards, passages sautés, et chez nous elle n'a jamais démarré. Le **minuteur Cloudflare** la
+  remplace : un *Cron Trigger* du Worker (« Every 10 minutes », réglé dans Cloudflare → Worker → Settings →
+  Trigger events) appelle la fonction `scheduled` de `worker.js`. Celle-ci ne calcule rien : elle demande
+  à GitHub de lancer le workflow (`workflow_dispatch`), sauf si un calcul a eu lieu il y a moins de 8 min
+  (pas de calcul en double, quota KV protégé). Il faut le secret `GITHUB_TOKEN` (voir plus bas). Le
+  résultat de chaque déclenchement s'écrit dans les journaux du Worker (« minuteur : calcul lancé… »).
+  `cloud.py` calcule de toute façon les générations d'après le temps réellement écoulé (rattrapage
+  jusqu'à 3 h), donc le rythme de 480 générations par jour reste juste même si un passage manque.
 - **Mise en veille après 60 jours.** Sur un dépôt public, GitHub désactive les tâches planifiées après
   **60 jours sans activité** dans le dépôt (aucun commit). Il prévient par e-mail avant. Un commit, ou le
   bouton *Enable workflow*, les relance.
@@ -149,11 +155,12 @@ La simulation tourne **avec le même code** dans le Worker et dans le navigateur
 même validité pour tous, écart maximal de note 1 × 10⁻¹⁴. Classer 60 mécanismes prend ≈ 1 ms, dans la
 limite de 10 ms du Worker gratuit.
 
-**Délai.** Sans réglage, la jambe est intégrée au prochain passage planifié (10 min au plus, davantage si
-GitHub est en retard). Pour un résultat en ≈ 1 minute, Romain peut créer un jeton GitHub *fine-grained*
-limité au dépôt `rb-horloge`, permission **Actions : Read and write**, et l'enregistrer dans Cloudflare
-comme secret `GITHUB_TOKEN` du Worker. Le Worker lance alors le calcul après chaque contribution
-(au plus 1 fois toutes les 2 min et 40 fois par jour).
+**Jeton GitHub (`GITHUB_TOKEN`).** Il sert au minuteur et au lancement immédiat après une contribution
+(intégration en ≈ 1 minute ; au plus 1 fois toutes les 2 min et 40 fois par jour). Romain le crée lui-même :
+GitHub → Settings → Developer settings → *Fine-grained tokens* → *Generate new token* ; accès au **seul**
+dépôt `rb-horloge` ; permission **Actions : Read and write** (rien d'autre). Puis Cloudflare → Worker
+`rb-horloge` → Settings → *Variables and secrets* → *Add* → type **Secret**, nom `GITHUB_TOKEN`.
+Un jeton a une date d'expiration : à son échéance, en créer un nouveau et remplacer le secret.
 
 ### Qualité de l'image
 - **Animation (GIF, 370 × 250)** : la géométrie est dessinée 3 fois plus grand puis réduite (bords lisses),
