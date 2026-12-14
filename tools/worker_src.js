@@ -101,7 +101,7 @@ async function chiffres() {
 
 
 // ======================= GRANDE COMPLICATION =======================
-const DEPOT_GC = "https://raw.githubusercontent.com/rombmann/rb-horloge/VERSION_GC/gc";
+const DEPOT_GC = "https://raw.githubusercontent.com/rombmann/rb-horloge/3ab5dd83b78bda0d7080800f86e705220b4faa20/gc";
 
 async function gcBin(chemin) {
   const r = await fetch(DEPOT_GC + chemin, CACHE);
@@ -195,10 +195,107 @@ async function grandeComplication(chemin) {
   return null;
 }
 
+// ---------------------------------------------------------------------------------------------
+// « Le mécanisme qui apprend à marcher » : bandeau GIF calculé dans le cloud par GitHub Actions
+// (marcheur/cloud.py, toutes les 10 min). Le Worker sert d'unique mémoire entre deux exécutions.
+//   PUT  /marcheur.gif     GitHub Actions envoie le nouveau bandeau (en-tête Authorization: Bearer <secret>)
+//   GET/PUT /marcheur/etat état de l'évolution (population, génération, archives) — protégé par le secret
+//   GET  /marcheur.gif     la signature affiche le dernier bandeau (redirection anti-cache)
+//   GET  /v/pas|plat|compact   page de vote (bouton « Confirmer » : les robots anti-virus des
+//   POST /v/pas|plat|compact   messageries ouvrent les liens mais n'envoient pas les formulaires)
+//   GET  /marcheur/votes   totaux des votes (lus chaque nuit pour la nouvelle espèce)
+// Stockage : espace KV « MARCHEUR » (lié au Worker). Secret : variable chiffrée MARCHEUR_SECRET.
+// Aucune donnée personnelle n'est enregistrée : ni adresse IP, ni destinataire, juste des totaux.
+// ---------------------------------------------------------------------------------------------
+const CHOIX = { pas: "un pas plus long", plat: "un pied plus plat au sol", compact: "un mécanisme plus compact" };
+const SANS_CACHE = { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", Pragma: "no-cache", Expires: "0" };
+
+function page(titre, corps) {
+  return new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titre}</title>
+<body style="margin:0;background:#0d1015;color:#e8ebef;font-family:Arial,Helvetica,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center">
+<div style="max-width:440px;padding:28px;border:1px solid #3a424c;border-left:4px solid #6a9a4a">
+<div style="font-size:11px;letter-spacing:2px;color:#7b8794">LE MÉCANISME QUI APPREND À MARCHER</div>${corps}
+<p style="font-size:12px;color:#7b8794;line-height:1.5">Un algorithme génétique invente chaque jour une nouvelle jambe mécanique par algorithme génétique. Les votes reçus fixent les critères de l'espèce du lendemain. Aucune donnée personnelle n'est enregistrée.<br>— Romain Bachmann, CPNV</p></div></body></html>`,
+    { headers: { "Content-Type": "text/html; charset=utf-8", ...SANS_CACHE } });
+}
+
+async function marcheur(request, env, url) {
+  const chemin = url.pathname;
+  const autorise = () => env.MARCHEUR_SECRET && request.headers.get("Authorization") === "Bearer " + env.MARCHEUR_SECRET;
+  if (chemin === "/marcheur.gif") {
+    if (request.method === "PUT") {
+      if (!autorise()) return new Response("refusé", { status: 401 });
+      const gif = await request.arrayBuffer();
+      if (gif.byteLength > 2_000_000 || new TextDecoder().decode(new Uint8Array(gif, 0, 6)) !== "GIF89a")
+        return new Response("GIF invalide", { status: 400 });
+      await env.MARCHEUR.put("gif", gif, { metadata: { date: Date.now() } });
+      return new Response("ok");
+    }
+    if (!url.searchParams.has("t")) {
+      const cible = new URL(url);
+      cible.searchParams.set("t", Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+      return new Response(null, { status: 302, headers: { Location: cible.toString(), ...SANS_CACHE } });
+    }
+    const gif = await env.MARCHEUR.get("gif", "arrayBuffer");
+    if (!gif) return new Response("pas encore de bandeau", { status: 404 });
+    return new Response(gif, { headers: { "Content-Type": "image/gif", ...SANS_CACHE } });
+  }
+  if (chemin === "/marcheur/etat") {
+    if (!autorise()) return new Response("refusé", { status: 401 });
+    if (request.method === "PUT") {
+      const texte = await request.text();
+      if (texte.length > 1_000_000) return new Response("trop grand", { status: 413 });
+      try { JSON.parse(texte); } catch { return new Response("JSON invalide", { status: 400 }); }
+      await env.MARCHEUR.put("etat", texte);
+      return new Response("ok");
+    }
+    const etat = await env.MARCHEUR.get("etat");
+    if (!etat) return new Response("aucun état", { status: 404 });
+    return new Response(etat, { headers: { "Content-Type": "application/json", ...SANS_CACHE } });
+  }
+  if (chemin === "/marcheur/votes") {
+    const v = (await env.MARCHEUR.get("votes", "json")) || {};
+    return new Response(JSON.stringify(v), { headers: { "Content-Type": "application/json", ...SANS_CACHE } });
+  }
+  const m = chemin.match(/^\/v\/(pas|plat|compact)$/);
+  if (m) {
+    const choix = m[1];
+    if (request.method === "POST") {
+      const v = (await env.MARCHEUR.get("votes", "json")) || {};
+      v[choix] = (v[choix] || 0) + 1;
+      await env.MARCHEUR.put("votes", JSON.stringify(v));
+      return page("Merci", `<h1 style="font-size:22px">Merci, vote enregistré</h1><p style="color:#9aa5b1">L'espèce de demain cherchera <b style="color:#6a9a4a">${CHOIX[choix]}</b>.</p>`);
+    }
+    return page("Voter", `<h1 style="font-size:22px">Favoriser ${CHOIX[choix]} ?</h1>
+<form method="post"><button style="background:#6a9a4a;color:#0d1015;border:0;padding:10px 22px;font-size:15px;font-weight:bold;cursor:pointer">Confirmer mon vote</button></form>`);
+  }
+  return null;
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const chemin = url.pathname;
+    if (env && env.MARCHEUR) {            // bandeau du marcheur (inactif tant que le KV n'est pas lié)
+      const r = await marcheur(request, env, url);
+      if (r) return r;
+    }
+    // pieces animees : sans « t », on redirige vers une adresse unique (?t=...) pour que les proxys
+    // d'images (Outlook / Microsoft) ne resservent pas un ancien GIF calé sur une heure passée
+    const anime = /^\/(hm|tb|ss|mm|hh)\.gif$/.test(chemin) || chemin.startsWith("/c/");
+    if (anime && !url.searchParams.has("t")) {
+      const cible = new URL(url);
+      cible.searchParams.set("t", Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: cible.toString(),
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      });
+    }
     // tuiles fixes du cadran : peuvent rester en cache
     if (chemin.startsWith("/s/")) {
       const r = await fetch(DEPOT_GC + "/s/" + chemin.slice(3).replace(/[^a-z0-9.]/gi, ""), CACHE);

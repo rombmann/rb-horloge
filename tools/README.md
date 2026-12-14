@@ -102,3 +102,7 @@ Chaque pièce mobile est un GIF en boucle infinie dont le serveur choisit la pha
 aiguilles = boucle 12 h (1 image clé + 720 différences de 60 s), tourbillon = boucle 60 s (120 positions),
 chiffres HH / MM / SS = boucles 24 h / 60 min / 60 s. La 1re et la dernière image d'une boucle ont des
 durées calculées pour que chaque tour retombe exactement sur l'heure réelle.
+Anti-cache : une pièce animée demandée sans paramètre `t` (adresse fixe de la signature) répond par une
+redirection 302 vers la même adresse avec `&t=<unique>`. Les proxys d'images (Outlook / Microsoft) qui
+gardent une copie par adresse reçoivent ainsi un GIF neuf à chaque ouverture. Les tuiles fixes `/s/`
+et l'ancienne signature ne sont pas redirigées.
