@@ -4,7 +4,8 @@ Un **algorithme génétique** invente en continu une **jambe mécanique à 8 bar
 Le calcul tourne gratuitement dans le cloud, sur **GitHub Actions**, toutes les 10 minutes. Le dépôt
 est public, donc les minutes de calcul sont illimitées. Chaque jour à minuit (heure suisse), une nouvelle
 « espèce » part de barres tirées **au hasard**. Le meilleur mécanisme du moment est affiché, animé, dans
-un bandeau sous la signature e-mail. Les lecteurs votent pour les critères de l'espèce du lendemain.
+un bandeau sous la signature e-mail. Les lecteurs peuvent **contribuer en direct** : leur propre ordinateur
+calcule une jambe, qui rejoint la vraie population (voir « Contribution en direct »).
 
 ```
 GitHub Actions (toutes les 10 min, marcheur/cloud.py)
@@ -12,8 +13,10 @@ GitHub Actions (toutes les 10 min, marcheur/cloud.py)
    2. calcule les générations du temps écoulé (1 génération = 3 min → 480 par jour)
    3. PUT  /marcheur.gif + /marcheur/etat  ──► Worker Cloudflare (stockage KV)
 Signature e-mail ──► GET /marcheur.gif → redirection anti-cache → dernier bandeau
-Lien de vote ─────►  /v/pas | /v/plat | /v/compact  (bouton « Confirmer », POST) ──► totaux dans le KV
-À minuit ─────────►  GET /marcheur/votes → critères de la nouvelle espèce
+Lien du lecteur ──►  /contribuer?c=pas|plat|compact : SON navigateur calcule 120 générations
+                     POST /marcheur/contribution ──► le Worker revérifie et classe la jambe ──► file dans le KV
+Passage suivant ───►  GET /marcheur/contributions → la jambe remplace un des moins bons de la population
+À minuit ─────────►  GET /marcheur/votes → critères de la nouvelle espèce (1 contribution = 1 voix)
 ```
 
 Pourquoi pas le Worker lui-même : l'offre gratuite de Cloudflare limite chaque requête à **10 ms de
@@ -25,11 +28,11 @@ GitHub Actions donne une vraie machine Linux, avec Python, numpy et Pillow, pend
 | Fichier | Rôle |
 |---|---|
 | `evolution.py` | cinématique de la jambe, mesures de la marche, note, algorithme génétique, état sauvegardable |
-| `rendu.py` | image animée 600 × 250 px, environ 300 Ko (jambe en vraies pièces, mesures, courbe d'évolution) |
-| `cloud.py` | une exécution : relire l'état, minuit, générations, bandeau, renvoi au serveur |
+| `rendu.py` | animation GIF 370 × 250 sans texte (≈ 280 Ko) + panneau des mesures PNG en double résolution (≈ 20 Ko) |
+| `cloud.py` | une exécution : relire l'état, minuit, contributions des lecteurs, générations, images, renvoi au serveur |
 | `requirements.txt` | numpy, Pillow |
 | `../.github/workflows/marcheur.yml` | planification GitHub Actions (toutes les 10 min + bouton manuel) |
-| `../worker.js` | le Worker Cloudflare, avec les routes du marcheur (fonction `marcheur`) |
+| `../worker.js` | le Worker Cloudflare : routes du marcheur (`marcheur`), simulation partagée (`simulation`), page lecteur (`pageContribuer`) |
 | `signature_marcheur.py` | signature séparée → `Signature Marcheur.html` ; `--apercu` écrit `apercu_signature.html` |
 
 Essai sur PC sans serveur : `py cloud.py --local`. Chaque lancement compte comme une exécution : l'état
@@ -106,20 +109,52 @@ gaussienne (15 % des gènes, σ = 4 % de la plage) · 3 immigrants aléatoires p
 - **Mise en veille après 60 jours.** Sur un dépôt public, GitHub désactive les tâches planifiées après
   **60 jours sans activité** dans le dépôt (aucun commit). Il prévient par e-mail avant. Un commit, ou le
   bouton *Enable workflow*, les relance.
-- **Quotas gratuits KV.** 1 000 écritures par jour. Le calcul en fait 2 par passage (bandeau + état),
-  soit environ 290 par jour, plus les votes : largement en dessous.
-- **Votes.** Deux votes exactement simultanés peuvent n'en compter qu'un (lecture puis écriture), sans
-  conséquence ici. Aucune donnée personnelle n'est enregistrée, seulement des totaux.
+- **Quotas gratuits KV.** 1 000 écritures par jour. Budget au pire :
+  calcul planifié 3 écritures × 144 passages = 432 ; contributions 2 écritures × 150 au plus par 24 h = 300 ;
+  calculs lancés par les contributions 3 × 40 au plus = 120. Total 852 < 1 000. Les plafonds (150 et 40)
+  sont dans `worker.js` (`PLAFOND_JOUR`, `lances`).
+- **Contributions simultanées.** Deux envois à la même milliseconde peuvent n'en garder qu'un (lecture puis
+  écriture du KV), sans conséquence ici. Aucune donnée personnelle n'est enregistrée : ni IP, ni nom,
+  seulement la jambe (12 nombres) et le critère choisi.
 
 ## Signature séparée
 Le marcheur a **sa propre signature**, indépendante de la signature horlogerie RB-26 (qui reste inchangée) :
 `py marcheur/signature_marcheur.py` écrit `Signature Marcheur.html` à la racine du dépôt. Même charte (fond
 sombre, vert, cartouche blanc), largeur 604 px. L'image utilise la même redirection anti-cache que les autres
 pièces animées (sinon le nouvel Outlook garde l'ancienne image en mémoire jusqu'à son redémarrage).
-Les liens de vote mènent à une page avec un bouton **Confirmer** : les robots anti-virus des messageries
-(Outlook Safe Links, etc.) ouvrent les liens mais n'envoient pas les formulaires, ils ne votent donc pas.
+Les liens mènent à la page de contribution (ci-dessous). Les robots anti-virus des messageries (Outlook Safe
+Links, etc.) ouvrent les liens sans exécuter 120 générations de calcul : ils ne contribuent donc pas.
+Les anciens liens `/v/pas|plat|compact` des mails déjà envoyés redirigent vers cette page.
+
+## Contribution en direct
+Le lecteur clique sur un critère dans la signature et arrive sur `/contribuer?c=<critère>` :
+1. **Son navigateur** télécharge la population actuelle (`/marcheur/public` : 60 jambes, rien de secret) et la
+   fait évoluer pendant **120 générations** (≈ 15 s) en donnant 60 % du poids au critère choisi. Il voit la
+   meilleure jambe marcher, ses mesures et sa courbe de progrès se mettre à jour à chaque génération.
+2. Il envoie sa meilleure jambe (`POST /marcheur/contribution`). Le **Worker refait le calcul** (le lecteur ne
+   peut pas tricher : bornes, tour complet, angles de transmission), la note avec les critères du jour et
+   répond avec son **rang** dans la population actuelle.
+3. Au passage suivant de GitHub Actions, `cloud.py` remplace un des moins bons mécanismes par cette jambe.
+   La page interroge le serveur toutes les 15 s et coche l'étape **« Ajoutée à la population (génération N) »**.
+4. Si la jambe devient le meilleur mécanisme, la page affiche **« Votre jambe est le champion actuel »**, et
+   le panneau de la signature montre « champion apporté par un lecteur ». Le panneau compte aussi les
+   **lecteurs du jour**. Les deux images en direct sont affichées sous le résultat.
+
+La simulation tourne **avec le même code** dans le Worker et dans le navigateur (`simulation()` dans
+`worker.js`, envoyée telle quelle dans la page). Contrôle de fidélité avec Python sur 3 061 mécanismes :
+même validité pour tous, écart maximal de note 1 × 10⁻¹⁴. Classer 60 mécanismes prend ≈ 1 ms, dans la
+limite de 10 ms du Worker gratuit.
+
+**Délai.** Sans réglage, la jambe est intégrée au prochain passage planifié (10 min au plus, davantage si
+GitHub est en retard). Pour un résultat en ≈ 1 minute, Romain peut créer un jeton GitHub *fine-grained*
+limité au dépôt `rb-horloge`, permission **Actions : Read and write**, et l'enregistrer dans Cloudflare
+comme secret `GITHUB_TOKEN` du Worker. Le Worker lance alors le calcul après chaque contribution
+(au plus 1 fois toutes les 2 min et 40 fois par jour).
 
 ### Qualité de l'image
-La géométrie est dessinée 3 fois plus grand puis réduite (bords lisses). Le texte est écrit directement à la
-taille finale, donc net. Une palette commune de 64 couleurs est calculée sur plusieurs images (pas de scintillement).
-30 images par tour de manivelle. Sans la grille de fond, qui coûtait 150 Ko, le GIF pèse environ 300 Ko.
+- **Animation (GIF, 370 × 250)** : la géométrie est dessinée 3 fois plus grand puis réduite (bords lisses),
+  palette commune de 64 couleurs calculée sur plusieurs images (pas de scintillement), 30 images par tour.
+  **Aucun texte** dedans : avec 256 couleurs au plus, un GIF rend le texte baveux.
+- **Panneau des mesures (PNG, 460 × 500 affiché en 230 × 250)** : couleurs vraies et double résolution,
+  donc texte net, même sur les écrans haute densité. Police **Inter** (installée sur la machine GitHub à
+  chaque passage), sinon DejaVu ; Segoe UI pour les essais sur le PC Windows.

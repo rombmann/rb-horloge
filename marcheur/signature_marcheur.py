@@ -6,7 +6,8 @@ Signature séparée « Le mécanisme qui apprend à marcher » (indépendante de
   py marcheur/signature_marcheur.py --apercu   -> idem avec l'image locale marcheur/bandeau.gif (essai)
 
 Même charte que la signature RB-26 (fond sombre, vert, cartouche blanc), largeur 604 px.
-L'image animée (600 x 250) est servie par le Worker avec la redirection anti-cache.
+Deux images côte à côte, servies par le Worker avec la redirection anti-cache : l'animation (GIF 370 x 250)
+et le panneau des mesures (PNG net en double résolution 460 x 500, affiché en 230 x 250).
 """
 import os, sys
 
@@ -27,8 +28,8 @@ def badge(html):
             f'letter-spacing:1.5px;color:#9aa5b1;line-height:1.3;">{html}</td>')
 
 
-def signature(src_anim):
-    vote = lambda c, t: f'<a href="{SERVEUR}/v/{c}" style="color:{G};text-decoration:none;font-weight:bold;">{t}</a>'
+def signature(src_anim, src_panneau):
+    vote = lambda c, t: f'<a href="{SERVEUR}/contribuer?c={c}" style="color:{G};text-decoration:none;font-weight:bold;">{t}</a>'
     sombre = f'bgcolor="{DK}" style="background:{DK};background-image:linear-gradient({DK},{DK});'
     return f'''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Signature – Romain Bachmann</title></head>
@@ -45,8 +46,11 @@ def signature(src_anim):
    </tr></table>
   </td>
  </tr>
- <tr><td colspan="3" {sombre}padding:0;line-height:0;font-size:0;"><img src="{src_anim}" width="600" height="250" alt="Le mécanisme qui apprend à marcher – inventé en direct par un algorithme génétique" style="display:block;width:600px;height:250px;border:0;margin:0 auto;"></td></tr>
- <tr><td colspan="3" {sombre}padding:7px 22px 9px 22px;font-size:7pt;letter-spacing:1.5px;color:#9aa5b1;border-top:1px solid #3a424c;">VOTEZ POUR L'ESPÈCE DE DEMAIN&nbsp;:&nbsp; {vote("pas", "PAS LONG")} &nbsp;·&nbsp; {vote("plat", "PIED PLAT")} &nbsp;·&nbsp; {vote("compact", "COMPACT")} &nbsp;<span style="color:#7b8794;">· VOTE ANONYME</span></td></tr>
+ <tr><td colspan="3" {sombre}padding:0;line-height:0;font-size:0;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-spacing:0;"><tr>
+  <td style="padding:0;line-height:0;font-size:0;vertical-align:top;"><img src="{src_anim}" width="370" height="250" alt="Le mécanisme qui apprend à marcher – animation" style="display:block;width:370px;height:250px;border:0;margin:0;"></td>
+  <td style="padding:0;line-height:0;font-size:0;vertical-align:top;"><img src="{src_panneau}" width="230" height="250" alt="Mesures du meilleur mécanisme du jour" style="display:block;width:230px;height:250px;border:0;margin:0;"></td>
+ </tr></table></td></tr>
+ <tr><td colspan="3" {sombre}padding:7px 22px 9px 22px;font-size:7pt;letter-spacing:1.5px;color:#9aa5b1;border-top:1px solid #3a424c;">FAITES-LE ÉVOLUER AVEC VOTRE ORDINATEUR&nbsp;:&nbsp; {vote("pas", "PAS LONG")} &nbsp;·&nbsp; {vote("plat", "PIED PLAT")} &nbsp;·&nbsp; {vote("compact", "COMPACT")} &nbsp;<span style="color:#7b8794;">· RÉSULTAT EN DIRECT</span></td></tr>
  <tr>
   <td rowspan="2" width="80" style="border:{B};border-left:5px solid {G};padding:3px;text-align:center;vertical-align:middle;background:#ffffff;">
    <img src="{SERVEUR}/s/vd.png?v=gc2" alt="Canton de Vaud" width="46" height="74" style="width:46px;height:74px;border:0;">
@@ -64,8 +68,8 @@ def signature(src_anim):
 
 if __name__ == "__main__":
     if "--apercu" in sys.argv:
-        out, src = os.path.join(ICI, "apercu_signature.html"), "bandeau.gif"
+        out, srcs = os.path.join(ICI, "apercu_signature.html"), ("bandeau.gif", "panneau.png")
     else:
-        out, src = os.path.join(ICI, "..", "Signature Marcheur.html"), f"{SERVEUR}/marcheur.gif{V}"
-    open(out, "w", encoding="utf-8").write(signature(src))
+        out, srcs = os.path.join(ICI, "..", "Signature Marcheur.html"), (f"{SERVEUR}/marcheur.gif{V}", f"{SERVEUR}/marcheur.png{V}")
+    open(out, "w", encoding="utf-8").write(signature(*srcs))
     print("écrit :", os.path.normpath(out))

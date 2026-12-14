@@ -1,25 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-Rendu de l'image animée du « mécanisme qui apprend à marcher » (signature séparée).
+Rendu du « mécanisme qui apprend à marcher » (signature séparée), en DEUX images :
 
-Format 600 x 250 px :
-  * à gauche (370 px) la jambe, dessinée comme de vraies pièces : biellettes à bouts arrondis,
-    deux plaques triangulaires (corps rigides), axes, manivelle verte, liaisons au bâti hachurées,
-    trajectoire du pied et sol qui défile à la vitesse du pied ;
-  * à droite le panneau des mesures et la courbe d'évolution.
+  * gif(e)      -> l'animation seule (370 x 250 px) : la jambe dessinée comme de vraies pièces
+                   (biellettes, plaques triangulaires, axes, manivelle, pivots au bâti), trajectoire
+                   du pied et sol qui défile. Aucun texte : un GIF n'a que 256 couleurs, le texte y
+                   devient baveux.
+  * panneau(e)  -> le panneau des mesures en PNG couleurs vraies, dessiné en DOUBLE résolution
+                   (460 x 500 px, affiché en 230 x 250) : texte parfaitement net, même sur les écrans
+                   haute densité (portables récents, téléphones).
 
-Qualité : la géométrie est dessinée 3 fois plus grand puis réduite (bords lisses) ; le texte est
-écrit directement à la taille finale (net, sans flou de réduction) ; une seule palette de 64 couleurs
-calculée sur plusieurs images de l'animation (pas de scintillement, dégradés propres).
+Police : Inter (installée sur la machine GitHub), sinon DejaVu ; sur le PC Windows, Segoe UI pour les essais.
 Dépendances : numpy, Pillow.
 """
-import io, math, os
+import glob, io, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import evolution as ev
 
-L, H = 600, 250                 # taille de l'image
-ZL = 370                        # largeur de la zone animée
+ZL, H = 370, 250                # taille de l'animation (px)
+PL = 230                        # largeur du panneau des mesures (px, affiché)
+S2 = 2                          # le panneau est dessiné en double résolution
 K = 3                           # sur-échantillonnage de la géométrie
 IMAGES = 30                     # images par tour de manivelle
 RETARD = 5                      # centièmes de seconde par image -> 1,5 s par tour
@@ -29,17 +30,28 @@ ACIER = (198, 206, 215); ACIER_F = (92, 104, 118); PLAQUE = (44, 54, 66); PLAQUE
 VERT = (106, 154, 74); VERT_C = (150, 200, 110); VERT_F = (40, 62, 32)
 CLAIR = (232, 235, 239); GRIS = (123, 135, 148); GRIS2 = (154, 165, 177)
 
-_POLICES = {
-    "sans": ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", r"C:\Windows\Fonts\arial.ttf"],
-    "gras": ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", r"C:\Windows\Fonts\arialbd.ttf"],
-    "mono": ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", r"C:\Windows\Fonts\consolab.ttf"],
+_POLICES = {   # (motifs de fichiers, variante si police variable)
+    "sans": (["/usr/share/fonts/**/Inter-Regular.*", "/usr/share/fonts/**/InterVariable.*",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", r"C:\Windows\Fonts\segoeui.ttf"], "Regular"),
+    "demi": (["/usr/share/fonts/**/Inter-SemiBold.*", "/usr/share/fonts/**/InterVariable.*",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", r"C:\Windows\Fonts\seguisb.ttf"], "SemiBold"),
+    "gras": (["/usr/share/fonts/**/Inter-Bold.*", "/usr/share/fonts/**/InterVariable.*",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", r"C:\Windows\Fonts\segoeuib.ttf"], "Bold"),
 }
 
 
 def police(nom, taille):
-    for p in _POLICES[nom]:
-        if os.path.exists(p):
-            return ImageFont.truetype(p, taille)
+    motifs, variante = _POLICES[nom]
+    for m in motifs:
+        for p in sorted(glob.glob(m, recursive=True)):
+            if p.lower().endswith((".ttf", ".otf")) and "italic" not in p.lower():
+                f = ImageFont.truetype(p, taille)
+                if "Variable" in p:
+                    try:
+                        f.set_variation_by_name(variante)
+                    except Exception:
+                        pass
+                return f
     return ImageFont.load_default()
 
 
@@ -61,60 +73,71 @@ BIELLETTES = [("C", "B"), ("C", "D"), ("A", "D"), ("E", "F"), ("D", "F")]   # ba
 PLAQUES = [("A", "B", "E"), ("D", "F", "P")]                              # triangles rigides
 
 
-def _texte_espace(d, xy, texte, f, fill, esp=1.5):
-    """Texte en capitales espacées (comme les étiquettes de la signature)."""
+def _espace(d, xy, texte, f, fill, esp):
+    """Capitales espacées (comme les étiquettes de la signature)."""
     x, y = xy
     for c in texte:
         d.text((x, y), c, font=f, fill=fill)
         x += d.textlength(c, font=f) + esp
 
 
-def _panneau(e, s, espece, heure):
-    """Partie fixe, à taille réelle : fond, panneau de droite, textes nets."""
-    im = Image.new("RGB", (L, H), FOND)
+def panneau(e, espece=1, heure="", contributions=0, champion_lecteur=False):
+    """Panneau des mesures : PNG (bytes) 460 x 500 px, à afficher en 230 x 250."""
+    s = e.stats_meilleur()
+    k = S2
+    im = Image.new("RGB", (PL * k, H * k), FOND)
     d = ImageDraw.Draw(im)
-    x0 = ZL + 18
-    d.line([(ZL, 16), (ZL, H - 16)], fill=SOMBRE)
-    _texte_espace(d, (x0, 16), "ESPÈCE DU JOUR", police("sans", 9), GRIS)
-    d.text((x0, 29), f"n° {espece}", font=police("gras", 22), fill=CLAIR)
-    d.text((x0 + 4 + d.textlength(f"n° {espece}", font=police("gras", 22)), 37), f"génération {e.generation}",
-           font=police("sans", 12), fill=VERT_C)
+    x0, xd = 18 * k, (PL - 18) * k
+    d.line([(0, 16 * k), (0, (H - 16) * k)], fill=SOMBRE, width=k)
+    _espace(d, (x0, 15 * k), "ESPÈCE DU JOUR", police("demi", 8 * k), GRIS, 1.6 * k)
+    d.text((x0, 26 * k), f"n° {espece}", font=police("gras", 24 * k), fill=CLAIR)
+    d.text((x0, 56 * k), f"génération {e.generation}", font=police("sans", 11 * k), fill=VERT_C)
     lignes = [("PAS", f"{_num(s['pas'])} mm", VERT_C), ("PIED AU SOL", f"± {_num(s['planeite'] / 2, 2)} mm", CLAIR),
-              ("LEVÉE", f"{_num(s['levee'])} mm", CLAIR), ("HAUTEUR", f"{_num(s['hauteur'], 0)} mm", CLAIR)]
-    for i, (k, v, c) in enumerate(lignes):
-        y = 66 + i * 19
-        _texte_espace(d, (x0, y + 3), k, police("sans", 9), GRIS, 1.2)
-        d.text((x0 + 92, y), v, font=police("mono", 13), fill=c)
+              ("LEVÉE DU PIED", f"{_num(s['levee'])} mm", CLAIR), ("HAUTEUR", f"{_num(s['hauteur'], 0)} mm", CLAIR),
+              ("LECTEURS AUJOURD'HUI", f"{contributions}", VERT_C)]
+    fv, fl = police("demi", 12.5 * k), police("demi", 8.5 * k)
+    for i, (lab, val, c) in enumerate(lignes):
+        y = (80 + i * 18) * k
+        if i:
+            d.line([(x0, y - 4 * k), (xd, y - 4 * k)], fill=(28, 34, 42), width=k)
+        _espace(d, (x0, y + 2 * k), lab, fl, GRIS, 1.2 * k)
+        d.text((xd - d.textlength(val, font=fv), y - 1 * k), val, font=fv, fill=c)
     # courbe d'évolution de la meilleure note
-    cx, cy, cw, ch = x0, 160, L - x0 - 18, 48
-    _texte_espace(d, (cx, cy - 15), "PROGRÈS DE LA MARCHE", police("sans", 9), GRIS, 1.2)
-    d.rectangle([cx, cy, cx + cw, cy + ch], outline=SOMBRE)
+    cx, cy, cw, ch = x0, 188 * k, xd - x0, 36 * k
+    _espace(d, (cx, cy - 13 * k), "PROGRÈS DE LA MARCHE", fl, GRIS, 1.2 * k)
+    d.rectangle([cx, cy, cx + cw, cy + ch], outline=SOMBRE, width=k)
     hist = [h for h in e.historique if h[1] > 0]
     if len(hist) >= 2:
         g = np.array(hist, float)
         gx = np.log1p(g[:, 0]); gx = (gx - gx.min()) / max(gx.max() - gx.min(), 1e-9)
         gy = g[:, 1] / max(g[:, 1].max(), 1e-9)
-        pts = [(cx + 2 + u * (cw - 4), cy + ch - 3 - v * (ch - 8)) for u, v in zip(gx, gy)]
-        d.line(pts + [(cx + cw - 2, pts[-1][1])], fill=VERT, width=2)
-    f7 = police("sans", 9)
-    d.text((cx, cy + ch + 3), "1", font=f7, fill=GRIS)
-    t = f"génération {e.generation}"
-    d.text((cx + cw - d.textlength(t, font=f7), cy + ch + 3), t, font=f7, fill=GRIS)
-    d.text((x0, H - 20), f"mis à jour {heure}", font=police("sans", 9), fill=GRIS)
-    return im
+        pts = [(cx + 3 * k + u * (cw - 6 * k), cy + ch - 4 * k - v * (ch - 10 * k)) for u, v in zip(gx, gy)]
+        pts.append((cx + cw - 3 * k, pts[-1][1]))
+        d.polygon(pts + [(cx + cw - 3 * k, cy + ch - 2 * k), (pts[0][0], cy + ch - 2 * k)], fill=VERT_F)
+        d.line(pts, fill=VERT, width=2 * k, joint="curve")
+    f7 = police("sans", 8.5 * k)
+    if champion_lecteur:                                 # pastille verte dessinée (pas de symbole de police)
+        yc = (H - 18) * k + 6 * k
+        d.ellipse([x0, yc - 3 * k, x0 + 6 * k, yc + 3 * k], fill=VERT_C)
+        d.text((x0 + 11 * k, (H - 18) * k), "champion apporté par un lecteur", font=f7, fill=VERT_C)
+    elif heure:
+        d.text((x0, (H - 18) * k), f"mis à jour {heure}", font=f7, fill=GRIS)
+    b = io.BytesIO()
+    im.save(b, "PNG", optimize=True)
+    return b.getvalue()
 
 
 def _palette(images):
     """Palette commune : calculée sur une mosaïque de plusieurs images de l'animation."""
     choix = images[:: max(1, len(images) // 6)]
-    mos = Image.new("RGB", (L, H * len(choix)))
+    mos = Image.new("RGB", (ZL, H * len(choix)))
     for i, im in enumerate(choix):
         mos.paste(im, (0, i * H))
     return mos.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
 
 
-def gif(e, espece=1, heure=""):
-    """Renvoie le GIF animé (bytes) du meilleur mécanisme de l'évolution e."""
+def gif(e):
+    """Renvoie le GIF animé (bytes) du meilleur mécanisme de l'évolution e (sans texte)."""
     s = e.stats_meilleur()
     j1, j2 = positions(e.meilleur)
     xs = np.concatenate([np.concatenate([j[k][0] for k in j]) for j in (j1, j2)])
@@ -170,7 +193,6 @@ def gif(e, espece=1, heure=""):
         return pt
 
     images = []
-    fond = _panneau(e, s, espece, heure)
     for i in range(IMAGES):
         im = Image.new("RGB", (ZL * K, H * K), FOND)
         d = ImageDraw.Draw(im)
@@ -206,10 +228,7 @@ def gif(e, espece=1, heure=""):
                     hx = q[0] + h * w * 0.6
                     d.line([(hx, q[1] + w * 1.6), (hx - w * 0.5, q[1] + w * 2.2)], fill=GRIS2, width=K)
                 axe(d, q, e_b * 0.9, GRIS2 if k == "A" else VERT)
-        petite = im.resize((ZL, H), Image.LANCZOS)
-        cadre = fond.copy()
-        cadre.paste(petite, (0, 0))
-        images.append(cadre)
+        images.append(im.resize((ZL, H), Image.LANCZOS))
     pal = _palette(images)
     gifs = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in images]
     b = io.BytesIO()
