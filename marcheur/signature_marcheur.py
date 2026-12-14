@@ -29,7 +29,6 @@ def badge(html):
 
 
 def signature(src_anim, src_panneau):
-    vote = lambda c, t: f'<a href="{SERVEUR}/contribuer?c={c}" style="color:{G};text-decoration:none;font-weight:bold;">{t}</a>'
     sombre = f'bgcolor="{DK}" style="background:{DK};background-image:linear-gradient({DK},{DK});'
     return f'''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Signature – Romain Bachmann</title></head>
@@ -37,20 +36,24 @@ def signature(src_anim, src_panneau):
 <table cellpadding="0" cellspacing="0" border="0" width="604" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;border:2px solid {INK};">
  <tr>
   <td colspan="3" {sombre}padding:20px 22px 14px 22px;vertical-align:top;">
-   <div style="font-size:7pt;letter-spacing:3px;color:#7b8794;">LE MÉCANISME QUI APPREND À MARCHER</div>
+   <div style="font-size:7pt;letter-spacing:3px;color:#7b8794;">UN ROBOT QUI APPREND À MARCHER</div>
    <div style="font-size:20pt;font-weight:bold;letter-spacing:1px;color:#e8ebef;line-height:1.25;padding-top:4px;">Romain Bachmann</div>
    <div style="font-size:8pt;font-weight:bold;letter-spacing:1.5px;color:{G};">STAGIAIRE · MODULES COMPLÉMENTAIRES TECHNIQUES</div>
-   <div style="font-size:7.5pt;color:#9aa5b1;line-height:1.6;padding-top:10px;">Chaque jour, un algorithme génétique invente une jambe mécanique à 8 barres<br>en partant de barres tirées au hasard. Ci-dessous : le meilleur mécanisme du moment.</div>
+   <div style="font-size:7.5pt;color:#9aa5b1;line-height:1.6;padding-top:10px;">Chaque matin, l'ordinateur invente une jambe de robot au hasard.<br>Toute la journée, il essaie des variantes et garde les meilleures. Voici où il en est&nbsp;:</div>
    <table cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-collapse:collapse;"><tr>
     {badge(f'CALCULÉ DANS LE CLOUD · <b style="color:#e8ebef;">GITHUB</b>&nbsp;<b style="color:{G};">ACTIONS</b> · <b style="color:#e8ebef;">CLOUDFLARE</b>&nbsp;<b style="color:{G};">WORKERS</b>')}
    </tr></table>
   </td>
  </tr>
  <tr><td colspan="3" {sombre}padding:0;line-height:0;font-size:0;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-spacing:0;"><tr>
-  <td style="padding:0;line-height:0;font-size:0;vertical-align:top;"><img src="{src_anim}" width="370" height="250" alt="Le mécanisme qui apprend à marcher – animation" style="display:block;width:370px;height:250px;border:0;margin:0;"></td>
-  <td style="padding:0;line-height:0;font-size:0;vertical-align:top;"><img src="{src_panneau}" width="230" height="250" alt="Mesures du meilleur mécanisme du jour" style="display:block;width:230px;height:250px;border:0;margin:0;"></td>
+  <td style="padding:0;line-height:0;font-size:0;vertical-align:top;"><img src="{src_anim}" width="370" height="250" alt="Le robot qui apprend à marcher – animation" style="display:block;width:370px;height:250px;border:0;margin:0;"></td>
+  <td style="padding:0;line-height:0;font-size:0;vertical-align:top;"><img src="{src_panneau}" width="230" height="250" alt="Le robot du jour en chiffres" style="display:block;width:230px;height:250px;border:0;margin:0;"></td>
  </tr></table></td></tr>
- <tr><td colspan="3" {sombre}padding:7px 22px 9px 22px;font-size:7pt;letter-spacing:1.5px;color:#9aa5b1;border-top:1px solid #3a424c;">FAITES-LE ÉVOLUER AVEC VOTRE ORDINATEUR&nbsp;:&nbsp; {vote("pas", "PAS LONG")} &nbsp;·&nbsp; {vote("plat", "PIED PLAT")} &nbsp;·&nbsp; {vote("compact", "COMPACT")} &nbsp;<span style="color:#7b8794;">· RÉSULTAT EN DIRECT</span></td></tr>
+ <tr><td colspan="3" {sombre}padding:10px 22px 12px 22px;border-top:1px solid #3a424c;">
+  <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
+   <td bgcolor="{G}" style="background:{G};padding:7px 14px;"><a href="{SERVEUR}/contribuer" style="color:{DK};text-decoration:none;font-size:8.5pt;font-weight:bold;letter-spacing:1px;">&#9654;&nbsp; AIDEZ-LE À MIEUX MARCHER</a></td>
+   <td style="padding:0 0 0 12px;font-size:7.5pt;color:#9aa5b1;line-height:1.35;">15 secondes, avec votre ordinateur.<br>Si votre robot gagne, il apparaît ici.</td>
+  </tr></table></td></tr>
  <tr>
   <td rowspan="2" width="80" style="border:{B};border-left:5px solid {G};padding:3px;text-align:center;vertical-align:middle;background:#ffffff;">
    <img src="{SERVEUR}/s/vd.png?v=gc2" alt="Canton de Vaud" width="46" height="74" style="width:46px;height:74px;border:0;">

@@ -82,19 +82,19 @@ def _espace(d, xy, texte, f, fill, esp):
 
 
 def panneau(e, espece=1, heure="", contributions=0, champion_lecteur=False):
-    """Panneau des mesures : PNG (bytes) 460 x 500 px, à afficher en 230 x 250."""
+    """Panneau en langage simple : PNG (bytes) 460 x 500 px, à afficher en 230 x 250."""
     s = e.stats_meilleur()
     k = S2
     im = Image.new("RGB", (PL * k, H * k), FOND)
     d = ImageDraw.Draw(im)
     x0, xd = 18 * k, (PL - 18) * k
     d.line([(0, 16 * k), (0, (H - 16) * k)], fill=SOMBRE, width=k)
-    _espace(d, (x0, 15 * k), "ESPÈCE DU JOUR", police("demi", 8 * k), GRIS, 1.6 * k)
+    _espace(d, (x0, 15 * k), "ROBOT DU JOUR", police("demi", 8 * k), GRIS, 1.6 * k)
     d.text((x0, 26 * k), f"n° {espece}", font=police("gras", 24 * k), fill=CLAIR)
-    d.text((x0, 56 * k), f"génération {e.generation}", font=police("sans", 11 * k), fill=VERT_C)
-    lignes = [("PAS", f"{_num(s['pas'])} mm", VERT_C), ("PIED AU SOL", f"± {_num(s['planeite'] / 2, 2)} mm", CLAIR),
-              ("LEVÉE DU PIED", f"{_num(s['levee'])} mm", CLAIR), ("HAUTEUR", f"{_num(s['hauteur'], 0)} mm", CLAIR),
-              ("LECTEURS AUJOURD'HUI", f"{contributions}", VERT_C)]
+    d.text((x0, 56 * k), f"amélioré {e.generation} fois", font=police("sans", 11 * k), fill=VERT_C)
+    lignes = [("LONGUEUR DU PAS", f"{_num(s['pas'])} mm", VERT_C), ("SECOUSSES", f"{_num(s['planeite'])} mm", CLAIR),
+              ("LEVÉE DU PIED", f"{_num(s['levee'])} mm", CLAIR), ("TAILLE", f"{_num(s['hauteur'], 0)} mm", CLAIR),
+              ("PERSONNES QUI ONT AIDÉ", f"{contributions}", VERT_C)]
     fv, fl = police("demi", 12.5 * k), police("demi", 8.5 * k)
     for i, (lab, val, c) in enumerate(lignes):
         y = (80 + i * 18) * k
@@ -104,7 +104,7 @@ def panneau(e, espece=1, heure="", contributions=0, champion_lecteur=False):
         d.text((xd - d.textlength(val, font=fv), y - 1 * k), val, font=fv, fill=c)
     # courbe d'évolution de la meilleure note
     cx, cy, cw, ch = x0, 188 * k, xd - x0, 36 * k
-    _espace(d, (cx, cy - 13 * k), "PROGRÈS DE LA MARCHE", fl, GRIS, 1.2 * k)
+    _espace(d, (cx, cy - 13 * k), "SES PROGRÈS AUJOURD'HUI", fl, GRIS, 1.2 * k)
     d.rectangle([cx, cy, cx + cw, cy + ch], outline=SOMBRE, width=k)
     hist = [h for h in e.historique if h[1] > 0]
     if len(hist) >= 2:
@@ -119,7 +119,7 @@ def panneau(e, espece=1, heure="", contributions=0, champion_lecteur=False):
     if champion_lecteur:                                 # pastille verte dessinée (pas de symbole de police)
         yc = (H - 18) * k + 6 * k
         d.ellipse([x0, yc - 3 * k, x0 + 6 * k, yc + 3 * k], fill=VERT_C)
-        d.text((x0 + 11 * k, (H - 18) * k), "champion apporté par un lecteur", font=f7, fill=VERT_C)
+        d.text((x0 + 11 * k, (H - 18) * k), "ce robot vient d'un lecteur", font=f7, fill=VERT_C)
     elif heure:
         d.text((x0, (H - 18) * k), f"mis à jour {heure}", font=f7, fill=GRIS)
     b = io.BytesIO()

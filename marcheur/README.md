@@ -127,7 +127,11 @@ Links, etc.) ouvrent les liens sans exécuter 120 générations de calcul : ils 
 Les anciens liens `/v/pas|plat|compact` des mails déjà envoyés redirigent vers cette page.
 
 ## Contribution en direct
-Le lecteur clique sur un critère dans la signature et arrive sur `/contribuer?c=<critère>` :
+Le lecteur clique sur **« Aidez-le à mieux marcher »** dans la signature et arrive sur `/contribuer`.
+La page est écrite pour quelqu'un qui ne connaît rien au sujet : il choisit ce que le robot doit apprendre
+(« plus grands pas », « sans secousses », « plus petit »), puis regarde une **course** entre le robot de la
+signature (en haut) et le sien (en bas), à la même échelle et à la même vitesse de moteur, avec la distance
+parcourue par chacun. Les chiffres techniques sont repliés dans « Détails techniques ».
 1. **Son navigateur** télécharge la population actuelle (`/marcheur/public` : 60 jambes, rien de secret) et la
    fait évoluer pendant **120 générations** (≈ 15 s) en donnant 60 % du poids au critère choisi. Il voit la
    meilleure jambe marcher, ses mesures et sa courbe de progrès se mettre à jour à chaque génération.

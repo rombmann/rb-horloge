@@ -401,156 +401,229 @@ async function marcheur(request, env, url, ctx) {
   if (ancien) return new Response(null, { status: 302, headers: { Location: "/contribuer?c=" + ancien[1] } });
 
   if (chemin === "/contribuer") {
-    const critere = url.searchParams.get("c") in CHOIX ? url.searchParams.get("c") : "pas";
+    const critere = url.searchParams.get("c") in CHOIX ? url.searchParams.get("c") : null;
     return new Response(pageContribuer(critere), { headers: { "Content-Type": "text/html; charset=utf-8", ...SANS_CACHE } });
   }
   return null;
 }
 
-// ===== page du lecteur : son navigateur calcule 120 générations en direct =====
+// ===== page du lecteur : en 3 écrans (choisir, regarder la course, voir le résultat) =====
+// L'ordinateur du lecteur entraîne le robot (120 générations, ≈ 15 s) ; la course compare en direct
+// le robot de la signature et celui du lecteur, à la même échelle et à la même vitesse de moteur.
+const OBJECTIFS = {
+  pas: { titre: "Faire de plus grands pas", court: "Longueur du pas", unite: "mm", plus: true,
+         bravo: (p) => "votre robot fait des pas " + p + " % plus grands" },
+  plat: { titre: "Marcher sans secousses", court: "Secousses", unite: "mm", plus: false,
+          bravo: (p) => "votre robot marche avec " + p + " % de secousses en moins" },
+  compact: { titre: "Être plus petit", court: "Taille", unite: "mm", plus: false,
+             bravo: (p) => "votre robot est " + p + " % plus petit" },
+};
+
 function pageContribuer(critere) {
+  const icone = {
+    pas: `<svg viewBox="0 0 64 40" width="64" height="40"><g fill="#96c86e"><ellipse cx="12" cy="26" rx="5" ry="8"/><ellipse cx="52" cy="14" rx="5" ry="8"/></g><path d="M20 20h22m-6-5 6 5-6 5" stroke="#e8ebef" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+    plat: `<svg viewBox="0 0 64 40" width="64" height="40"><path d="M4 14q7-10 14 0t14 0 14 0 14 0" stroke="#5c6876" stroke-width="2.5" fill="none"/><path d="M4 30h56" stroke="#96c86e" stroke-width="3" stroke-linecap="round"/></svg>`,
+    compact: `<svg viewBox="0 0 64 40" width="64" height="40"><rect x="6" y="4" width="20" height="32" rx="2" fill="none" stroke="#5c6876" stroke-width="2.5"/><rect x="38" y="18" width="20" height="18" rx="2" fill="#96c86e"/></svg>`,
+  };
+  const cartes = Object.entries(OBJECTIFS).map(([k, o]) =>
+    `<button class="carte${k === critere ? " choisie" : ""}" data-c="${k}">${icone[k]}<span>${o.titre}</span></button>`).join("");
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Le mécanisme qui apprend à marcher – votre contribution</title>
+<title>Aidez le robot à mieux marcher</title>
 <style>
  :root{--fond:#0d1015;--ligne:#3a424c;--clair:#e8ebef;--gris:#9aa5b1;--gris2:#7b8794;--vert:#6a9a4a;--vertc:#96c86e}
- *{box-sizing:border-box} body{margin:0;background:var(--fond);color:var(--clair);font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif}
- main{max-width:760px;margin:0 auto;padding:28px 20px 40px}
+ *{box-sizing:border-box} body{margin:0;background:var(--fond);color:var(--clair);font:16px/1.55 Inter,"Segoe UI",Arial,sans-serif}
+ main{max-width:760px;margin:0 auto;padding:30px 20px 48px}
  .eti{font-size:11px;letter-spacing:2.5px;color:var(--gris2);text-transform:uppercase}
- h1{font-size:26px;margin:4px 0 2px} .vert{color:var(--vertc)} p{color:var(--gris);margin:8px 0}
- .criteres{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}
- .criteres a{border:1px solid var(--ligne);padding:6px 12px;color:var(--gris);text-decoration:none;font-size:13px;letter-spacing:1px}
- .criteres a.actif{border-color:var(--vert);border-left:4px solid var(--vert);color:var(--clair)}
- .scene{display:grid;grid-template-columns:1fr 220px;border:1px solid var(--ligne)}
- canvas{width:100%;height:auto;display:block;background:var(--fond)}
- .panneau{border-left:1px solid var(--ligne);padding:14px 16px}
- .ligne{display:flex;justify-content:space-between;border-top:1px solid #1c222a;padding:5px 0;font-size:14px}
- .ligne span:first-child{font-size:10.5px;letter-spacing:1.5px;color:var(--gris2);text-transform:uppercase;padding-top:2px}
- .gros{font-size:30px;font-weight:700;line-height:1.1}
- .barre{height:4px;background:#1c222a;margin:10px 0 4px} .barre div{height:100%;width:0;background:var(--vert);transition:width .2s}
- .resultat{border:1px solid var(--vert);border-left:4px solid var(--vert);padding:12px 16px;margin-top:18px;display:none}
- .resultat b{color:var(--vertc)} .etapes{margin:8px 0 0;padding-left:18px;color:var(--gris)} .etapes li.ok{color:var(--clair)}
- .etapes li.ok::marker{color:var(--vertc)} button{background:var(--vert);color:var(--fond);border:0;padding:9px 18px;font-weight:700;font-size:14px;cursor:pointer;margin-top:10px}
- .direct{margin-top:22px} .direct img{display:block;max-width:100%;height:auto}
- .direct .imgs{display:flex;border:1px solid var(--ligne);width:fit-content;max-width:100%}
- small{color:var(--gris2)} @media(max-width:640px){.scene{grid-template-columns:1fr}.panneau{border-left:0;border-top:1px solid var(--ligne)}}
+ h1{font-size:28px;line-height:1.2;margin:6px 0 10px} h2{font-size:20px;margin:26px 0 12px} p{color:var(--gris);margin:8px 0}
+ .vert{color:var(--vertc)} b{color:var(--clair)}
+ .cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+ .carte{background:#141920;border:1px solid var(--ligne);color:var(--clair);font:inherit;font-weight:600;padding:18px 10px 16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;transition:border-color .15s,background .15s}
+ .carte:hover,.carte.choisie{border-color:var(--vert);background:#18211a}
+ .ecran{display:none} .ecran.actif{display:block}
+ canvas{width:100%;height:auto;display:block;border:1px solid var(--ligne)}
+ .barre{height:8px;background:#1c222a;margin:14px 0 6px;border-radius:4px;overflow:hidden} .barre div{height:100%;width:0;background:var(--vert);transition:width .2s}
+ .duel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+ .duel div{border:1px solid var(--ligne);padding:10px 14px} .duel small{display:block;color:var(--gris2);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+ .duel strong{font-size:26px} .duel .lui strong{color:var(--vertc)}
+ .verdict{border:1px solid var(--vert);border-left:5px solid var(--vert);padding:16px 18px;margin-top:6px;font-size:19px;line-height:1.4}
+ .etapes{list-style:none;padding:0;margin:14px 0} .etapes li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #1c222a;color:var(--gris)}
+ .etapes li i{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--ligne);font-style:normal;font-size:14px;display:flex;align-items:center;justify-content:center}
+ .etapes li.ok{color:var(--clair)} .etapes li.ok i{background:var(--vert);border-color:var(--vert);color:var(--fond)}
+ .etapes li.attente i{border-color:var(--vert);border-top-color:transparent;animation:tourne 1s linear infinite} @keyframes tourne{to{transform:rotate(360deg)}}
+ button.action{background:var(--vert);color:var(--fond);border:0;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
+ .imgs{display:flex;border:1px solid var(--ligne);width:fit-content;max-width:100%;margin-top:8px} .imgs img{display:block;max-width:100%;height:auto}
+ details{margin-top:26px;color:var(--gris2);font-size:14px} summary{cursor:pointer} td{padding:2px 14px 2px 0}
+ small.note{color:var(--gris2);display:block;margin-top:10px}
+ @media(max-width:600px){.cartes{grid-template-columns:1fr}.carte{flex-direction:row;justify-content:flex-start;text-align:left}h1{font-size:24px}}
 </style></head><body><main>
-<div class="eti">Le mécanisme qui apprend à marcher</div>
-<h1>Votre ordinateur calcule <span class="vert">en direct</span></h1>
-<p>Votre navigateur reprend la population actuelle de mécanismes et la fait évoluer pendant 120 générations, en favorisant <b id="nomCritere" style="color:var(--clair)"></b>. La meilleure jambe trouvée sera envoyée au serveur, vérifiée, puis ajoutée à la vraie population de la signature.</p>
-<div class="criteres">${Object.entries(CHOIX).map(([k, t]) => `<a href="/contribuer?c=${k}" class="${k === critere ? "actif" : ""}">${t.replace(/^un /, "").toUpperCase()}</a>`).join("")}</div>
-<div class="scene"><canvas id="c" width="1080" height="660"></canvas>
-<div class="panneau"><div class="eti">Votre calcul</div><div class="gros"><span id="gen">0</span><small style="font-size:14px"> / 120</small></div><small>générations</small>
-<div class="barre"><div id="barre"></div></div>
-<div class="ligne"><span>Note</span><b id="note" class="vert">–</b></div>
-<div class="ligne"><span>Pas</span><span id="pas">–</span></div>
-<div class="ligne"><span>Pied au sol</span><span id="plat">–</span></div>
-<div class="ligne"><span>Levée</span><span id="levee">–</span></div>
-<div class="ligne"><span>Hauteur</span><span id="haut">–</span></div>
-<div class="ligne"><span>Départ</span><span id="depart">–</span></div>
-<canvas id="courbe" width="400" height="120" style="margin-top:10px;border:1px solid #3a424c"></canvas></div></div>
-<div class="resultat" id="res"></div>
-<div class="direct" id="direct" style="display:none"><div class="eti">La signature en ce moment</div>
-<div class="imgs"><img id="imgA" width="370" height="250" alt=""><img id="imgB" width="230" height="250" alt=""></div>
-<small>Mise à jour automatique. Aucune donnée personnelle n'est enregistrée : seulement la jambe trouvée et le critère choisi.</small></div>
-</main>
+
+<section class="ecran actif" id="e1">
+ <div class="eti">Le robot qui apprend à marcher</div>
+ <h1>Aidez le robot à <span class="vert">mieux marcher</span></h1>
+ <p>Chaque jour, un ordinateur invente une jambe de robot au hasard, puis l'améliore petit à petit en essayant des variantes et en gardant les meilleures, comme l'évolution dans la nature.</p>
+ <p>Vous pouvez l'aider&nbsp;: <b>votre ordinateur va l'entraîner pendant 15 secondes</b>. Si votre robot marche mieux, c'est lui qui apparaîtra dans la signature.</p>
+ <h2>Que doit-il apprendre&nbsp;?</h2>
+ <div class="cartes">${cartes}</div>
+ <small class="note">Cliquez sur un choix pour lancer l'entraînement. Rien n'est installé, aucune donnée personnelle n'est enregistrée.</small>
+</section>
+
+<section class="ecran" id="e2">
+ <div class="eti" id="sousTitre"></div>
+ <h1 id="titreCourse">Entraînement en cours…</h1>
+ <p id="texteCourse">En haut, le robot actuel de la signature. En bas, le vôtre : il change à chaque fois que votre ordinateur trouve mieux. Les deux moteurs tournent à la même vitesse.</p>
+ <canvas id="c" width="1080" height="700"></canvas>
+ <div class="barre"><div id="barre"></div></div>
+ <small id="essais" style="color:var(--gris2)"></small>
+ <div class="duel"><div><small id="lab1"></small><strong id="val1">–</strong></div><div class="lui"><small id="lab2"></small><strong id="val2">–</strong></div></div>
+ <div id="resultat" style="display:none">
+  <h2>Résultat</h2>
+  <div class="verdict" id="verdict"></div>
+  <ul class="etapes">
+   <li class="ok"><i>✓</i><span>Votre ordinateur a entraîné le robot</span></li>
+   <li id="s2" class="attente"><i></i><span>Le serveur vérifie le résultat…</span></li>
+   <li id="s3"><i></i><span>Ajout au robot de la signature (dans quelques minutes)</span></li>
+   <li id="s4"><i></i><span>Est-il devenu le meilleur&nbsp;?</span></li>
+  </ul>
+  <button class="action" onclick="location.href=location.pathname">Recommencer</button>
+  <div id="direct" style="display:none"><h2>La signature en ce moment</h2>
+   <div class="imgs"><img id="imgA" width="370" height="250" alt=""><img id="imgB" width="230" height="250" alt=""></div>
+   <small class="note">Cette image se met à jour toute seule. Elle peut avoir une minute de retard.</small></div>
+ </div>
+ <details><summary>Détails techniques</summary><table id="tech"></table>
+  <p>Algorithme génétique&nbsp;: 60 jambes à 8 barres (type Theo Jansen), 12 longueurs chacune. Le calcul a lieu dans votre navigateur&nbsp;; le serveur (Cloudflare Workers) refait la vérification, puis GitHub Actions ajoute la jambe à la population de la signature.</p></details>
+</section>
+
 <script>
 const SIM = (${simulation.toString()})();
-const CRITERE = ${JSON.stringify(critere)}, NOMS = ${JSON.stringify(CHOIX)}, IDX = ${JSON.stringify(IDX)};
-document.getElementById("nomCritere").textContent = NOMS[CRITERE];
+const OBJ = ${JSON.stringify(Object.fromEntries(Object.entries(OBJECTIFS).map(([k, o]) => [k, { titre: o.titre, court: o.court, unite: o.unite, plus: o.plus }])))};
+const BRAVO = { pas: ${OBJECTIFS.pas.bravo.toString()}, plat: ${OBJECTIFS.plat.bravo.toString()}, compact: ${OBJECTIFS.compact.bravo.toString()} };
+const IDX = ${JSON.stringify(IDX)}, TOTAL = 120, PERIODE = 110, LANE = 350;
 const $ = (id) => document.getElementById(id), fmt = (x, d = 1) => x.toFixed(d).replace(".", ",");
-const TOTAL = 120, PERIODE = 110;
-let pop, notes, poids, meilleur, mesM, histo = [], gen = 0, angle = 0, cadre = null, fini = false, monId = null;
+let CRIT, pop, notes, poids, ref, refM, moi, moiM, gen = 0, angle = 0, cadre = null, monId = null;
+const dist = [0, 0];
 
-function evaluer() {
-  notes = pop.map((g) => SIM.note(SIM.mesures(g), poids));
-  let i = 0; notes.forEach((n, k) => { if (n > notes[i]) i = k; });
-  if (!meilleur || notes[i] !== histo[histo.length - 1]) cadre = null;
-  meilleur = pop[i]; mesM = SIM.mesures(meilleur); histo.push(notes[i]);
-  $("note").textContent = fmt(notes[i]); $("pas").textContent = fmt(mesM.pas) + " mm";
-  $("plat").textContent = "± " + fmt(mesM.planeite / 2, 2) + " mm"; $("levee").textContent = fmt(mesM.levee) + " mm";
-  $("haut").textContent = fmt(mesM.hauteur, 0) + " mm"; courbe();
+const valeur = (m) => CRIT === "pas" ? m.pas : CRIT === "plat" ? m.planeite : m.hauteur;
+function gain(v, r) { const p = OBJ[CRIT].plus ? (v - r) / r : (r - v) / r; return Math.round(100 * p); }
+
+document.querySelectorAll(".carte").forEach((b) => b.onclick = () => demarrer(b.dataset.c));
+
+function sensAppui(g) {                                // sens de déplacement du pied quand il touche le sol
+  const ys = [], xs = [];
+  for (let n = 0; n < 72; n++) { const p = SIM.points(g, n * Math.PI / 36).P; xs.push(p[0]); ys.push(p[1]); }
+  let debut = 0, mieux = Infinity;
+  for (let s = 0; s < 72; s++) { let m = 0; for (let w = 0; w < 36; w++) m += ys[(s + w) % 72]; if (m < mieux) { mieux = m; debut = s; } }
+  return Math.sign(xs[(debut + 35) % 72] - xs[debut]) || 1;
 }
-function bornes() {                                   // cadrage de la jambe (et de sa jambe miroir)
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (let n = 0; n < 36; n++) { const p = SIM.points(meilleur, n * Math.PI / 18);
+function boite(g) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const traj = [];
+  for (let n = 0; n <= 72; n++) { const p = SIM.points(g, n * Math.PI / 36); traj.push(p.P);
     for (const k of "OABCDEFP") { x0 = Math.min(x0, p[k][0], -p[k][0]); x1 = Math.max(x1, p[k][0], -p[k][0]); y0 = Math.min(y0, p[k][1]); y1 = Math.max(y1, p[k][1]); } }
-  const cv = $("c"), m = 50, e = Math.min((cv.width - 2 * m) / (x1 - x0), (cv.height - 2 * m - 30) / (y1 - y0));
-  const traj = []; for (let n = 0; n <= 96; n++) traj.push(SIM.points(meilleur, n * Math.PI / 48).P);
-  return { e, ox: cv.width / 2 - e * (x0 + x1) / 2, oy: m + e * y1, sol: y0, traj };
+  return { x0, x1, y0, y1, traj, sens: sensAppui(g) };
 }
-function dessiner() {
-  const cv = $("c"), x = cv.getContext("2d");
-  if (!cadre) cadre = bornes();
-  const { e, ox, oy, sol, traj } = cadre, P = (p, s = 1) => [ox + e * p[0] * s, oy - e * p[1]];
-  x.fillStyle = "#0d1015"; x.fillRect(0, 0, cv.width, cv.height);
-  const ys = oy - e * sol + 10;
-  x.strokeStyle = "#9aa5b1"; x.lineWidth = 2; x.beginPath(); x.moveTo(20, ys); x.lineTo(cv.width - 20, ys); x.stroke();
-  const dec = ((mesM.pas / 36) * e * angle / (Math.PI / 36)) % 28;
-  x.strokeStyle = "#3a424c"; for (let h = 20 - dec; h < cv.width - 20; h += 28) { if (h > 20) { x.beginPath(); x.moveTo(h, ys + 2); x.lineTo(h - 12, ys + 14); x.stroke(); } }
-  const w = Math.max(7, 0.11 * e * SIM.M);
+function recadrer() {                                  // même échelle pour les deux robots : la taille se compare à l'œil
+  const a = boite(ref), b = boite(moi), cv = $("c");
+  const e = Math.min((cv.width - 120) / Math.max(a.x1 - a.x0, b.x1 - b.x0), (LANE - 110) / Math.max(a.y1 - a.y0, b.y1 - b.y0));
+  cadre = { e, a, b };
+}
+function couloir(x, i, g, bt, titre, couleur) {
+  const cv = $("c"), haut = i * LANE, yg = haut + LANE - 34, e = cadre.e;
+  x.fillStyle = i ? "#10151b" : "#0d1015"; x.fillRect(0, haut, cv.width, LANE);
+  x.font = "600 22px Inter,Segoe UI,Arial"; x.fillStyle = couleur; x.fillText(titre, 24, haut + 36);
+  const d = (dist[i] / 10).toFixed(0) + " cm"; x.font = "700 26px Inter,Segoe UI,Arial"; x.fillStyle = "#e8ebef";
+  x.fillText(d, cv.width - 24 - x.measureText(d).width, haut + 38);
+  x.font = "500 15px Inter,Segoe UI,Arial"; x.fillStyle = "#7b8794"; const t = "distance parcourue"; x.fillText(t, cv.width - 24 - x.measureText(t).width, haut + 58);
+  x.strokeStyle = "#9aa5b1"; x.lineWidth = 2; x.beginPath(); x.moveTo(16, yg); x.lineTo(cv.width - 16, yg); x.stroke();
+  const dec = ((bt.sens * dist[i] * e) % 30 + 30) % 30;
+  x.strokeStyle = "#3a424c"; for (let h = 16 + dec; h < cv.width - 4; h += 30) { x.beginPath(); x.moveTo(h, yg + 3); x.lineTo(h - 12, yg + 15); x.stroke(); }
+  const ox = cv.width / 2 - e * (bt.x0 + bt.x1) / 2, oy = yg + e * bt.y0;
+  const P = (p, s = 1) => [ox + e * p[0] * s, oy - e * p[1]], w = Math.max(5, 0.11 * e * SIM.M);
   const trait = (a, b, c, l) => { x.strokeStyle = c; x.lineWidth = l; x.lineCap = "round"; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); };
   const rond = (p, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fill(); };
-  for (const s of [-1, 1]) { x.strokeStyle = s < 0 ? "#28401f" : "#6a9a4a"; x.lineWidth = s < 0 ? 3 : 3.5; x.beginPath();
-    traj.forEach((p, i) => { const q = P(p, s); i ? x.lineTo(...q) : x.moveTo(...q); }); x.stroke(); }
+  for (const s of [-1, 1]) { x.strokeStyle = s < 0 ? "#28401f" : "#6a9a4a"; x.lineWidth = 2.5; x.beginPath();
+    bt.traj.forEach((p, k) => { const q = P(p, s); k ? x.lineTo(...q) : x.moveTo(...q); }); x.stroke(); }
   const jambe = (t, s, fant) => {
-    const p = SIM.points(meilleur, t), q = {}; for (const k in p) if (k !== "ok") q[k] = P(p[k], s);
+    const p = SIM.points(g, t), q = {}; for (const k in p) if (k !== "ok") q[k] = P(p[k], s);
     const ac = fant ? "#465260" : "#c6ced7", acf = fant ? "#2a323c" : "#5c6876", pl = fant ? "#1a2028" : "#2c3642", plb = fant ? "#343c46" : "#788696";
     for (const tri of [["A", "B", "E"], ["D", "F", "P"]]) { x.fillStyle = pl; x.beginPath(); x.moveTo(...q[tri[0]]); x.lineTo(...q[tri[1]]); x.lineTo(...q[tri[2]]); x.closePath(); x.fill();
-      for (let i = 0; i < 3; i++) trait(q[tri[i]], q[tri[(i + 1) % 3]], plb, w * 1.6); }
+      for (let k = 0; k < 3; k++) trait(q[tri[k]], q[tri[(k + 1) % 3]], plb, w * 1.5); }
     for (const [a, b] of [["C", "B"], ["C", "D"], ["A", "D"], ["E", "F"], ["D", "F"]]) { trait(q[a], q[b], acf, 2 * w + 3); trait(q[a], q[b], ac, 2 * w); }
     for (const k of "ABCDEF") { rond(q[k], w * 0.75, acf); rond(q[k], w * 0.33, "#0d1015"); }
-    rond(q.P, w * 1.4, fant ? "#28401f" : "#6a9a4a");
-    return q;
+    rond(q.P, w * 1.3, fant ? "#28401f" : "#6a9a4a"); return q;
   };
   jambe(Math.PI - angle, -1, true);
   const q = jambe(angle, 1, false);
-  x.strokeStyle = "#28401f"; x.lineWidth = 3; x.beginPath(); x.arc(q.O[0], q.O[1], e * SIM.M, 0, 7); x.stroke();
-  trait(q.O, q.C, "#28401f", 2 * w + 3); trait(q.O, q.C, "#6a9a4a", 2 * w); rond(q.C, w * 0.75, "#28401f"); rond(q.O, w * 0.9, "#6a9a4a");
+  trait(q.O, q.C, "#28401f", 2 * w + 3); trait(q.O, q.C, "#6a9a4a", 2 * w); rond(q.O, w * 0.9, "#6a9a4a");
 }
-function courbe() {
-  const cv = $("courbe"), x = cv.getContext("2d"), v = histo.filter((n) => n > 0);
-  x.fillStyle = "#0d1015"; x.fillRect(0, 0, cv.width, cv.height);
-  if (v.length < 2) return;
-  const lo = Math.min(...v), hi = Math.max(...v), H = cv.height;
-  x.beginPath(); v.forEach((n, i) => { const px = 6 + i / (TOTAL) * (cv.width - 12), py = H - 8 - (n - lo) / Math.max(hi - lo, 1e-9) * (H - 20); i ? x.lineTo(px, py) : x.moveTo(px, py); });
-  x.strokeStyle = "#6a9a4a"; x.lineWidth = 4; x.stroke();
+function image() {
+  const da = Math.PI / 30; angle += da;
+  dist[0] += 2 * refM.pas * da / (2 * Math.PI); dist[1] += 2 * moiM.pas * da / (2 * Math.PI);   // 2 pas par tour (2 jambes)
+  const x = $("c").getContext("2d");
+  couloir(x, 0, ref, cadre.a, "ROBOT DE LA SIGNATURE", "#9aa5b1");
+  couloir(x, 1, moi, cadre.b, "VOTRE ROBOT", "#96c86e");
+  requestAnimationFrame(image);
 }
-function boucle() { angle += Math.PI / 30; dessiner(); requestAnimationFrame(boucle); }
-async function demarrer() {
-  const r = await fetch("/marcheur/public"); const d = await r.json();
-  poids = [0.2, 0.2, 0.2]; poids[IDX[CRITERE]] = 0.6;
-  pop = d.pop; $("depart").textContent = "espèce " + d.espece + " · gén. " + d.generation;
-  evaluer(); requestAnimationFrame(boucle);
-  const pas = () => { pop = SIM.generation(pop, notes); evaluer(); gen++; $("gen").textContent = gen; $("barre").style.width = (100 * gen / TOTAL) + "%";
-    if (gen < TOTAL) setTimeout(pas, PERIODE); else envoyer(); };
-  setTimeout(pas, 600);
+function afficher() {
+  const o = OBJ[CRIT], v = valeur(moiM), r = valeur(refM);
+  $("lab1").textContent = o.court + " · signature"; $("lab2").textContent = o.court + " · votre robot";
+  $("val1").textContent = fmt(r) + " " + o.unite; $("val2").textContent = fmt(v) + " " + o.unite;
+  const g = gain(v, r); $("val2").textContent += g > 0 ? "  (+" + g + " %)" : "";
+  $("tech").innerHTML = [["Longueur du pas", moiM.pas, refM.pas], ["Secousses (planéité au sol)", moiM.planeite, refM.planeite], ["Levée du pied", moiM.levee, refM.levee], ["Taille", moiM.hauteur, refM.hauteur]]
+    .map((l) => "<tr><td>" + l[0] + "</td><td>" + fmt(l[1]) + " mm</td><td style='color:#7b8794'>signature " + fmt(l[2]) + " mm</td></tr>").join("");
 }
+async function demarrer(c) {
+  CRIT = c; history.replaceState(null, "", "?c=" + c);
+  $("e1").classList.remove("actif"); $("e2").classList.add("actif"); window.scrollTo(0, 0);
+  $("sousTitre").textContent = "Objectif : " + OBJ[c].titre.toLowerCase();
+  const d = await (await fetch("/marcheur/public")).json();
+  const nRef = d.pop.map((g) => SIM.note(SIM.mesures(g), d.votes));
+  ref = d.pop[nRef.indexOf(Math.max(...nRef))]; refM = SIM.mesures(ref);
+  poids = [0.2, 0.2, 0.2]; poids[IDX[c]] = 0.6; pop = d.pop;
+  evaluer(); recadrer(); afficher(); requestAnimationFrame(image);
+  const pas = () => {
+    pop = SIM.generation(pop, notes); const avant = moi; evaluer(); gen++;
+    if (moi !== avant) { recadrer(); afficher(); }
+    $("barre").style.width = (100 * gen / TOTAL) + "%";
+    $("essais").textContent = (gen * 60).toLocaleString("fr-CH") + " variantes essayées";
+    if (gen < TOTAL) setTimeout(pas, PERIODE); else envoyer();
+  };
+  setTimeout(pas, 800);
+}
+function evaluer() {
+  notes = pop.map((g) => SIM.note(SIM.mesures(g), poids));
+  const i = notes.indexOf(Math.max(...notes));
+  if (pop[i] !== moi) { moi = pop[i]; moiM = SIM.mesures(moi); }
+}
+function etape(id, etat, texte) { const li = $(id); li.className = etat; li.querySelector("i").textContent = etat === "ok" ? "✓" : ""; li.querySelector("span").innerHTML = texte; }
 async function envoyer() {
-  fini = true;
-  const res = $("res"); res.style.display = "block"; res.innerHTML = "Envoi de votre meilleure jambe au serveur…";
-  const r = await fetch("/marcheur/contribution", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ genes: meilleur, critere: CRITERE }) });
+  $("titreCourse").textContent = "Entraînement terminé";
+  $("texteCourse").textContent = "Regardez la différence entre les deux robots : même moteur, même vitesse.";
+  $("resultat").style.display = "block";
+  const g = gain(valeur(moiM), valeur(refM));
+  $("verdict").innerHTML = g > 0 ? "<b class='vert'>Bravo&nbsp;!</b> Sur votre objectif, " + BRAVO[CRIT](g) + " que celui de la signature."
+    : "Cette fois, votre robot n'a pas battu celui de la signature sur cet objectif. Il est quand même envoyé&nbsp;: il peut apporter de bonnes idées aux suivants.";
+  const r = await fetch("/marcheur/contribution", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ genes: moi, critere: CRIT }) });
   const d = await r.json();
-  if (!r.ok) { res.innerHTML = "Le serveur a refusé : " + d.erreur; return; }
+  if (!r.ok) { etape("s2", "", "Le serveur a refusé ce robot&nbsp;: " + d.erreur); return; }
   monId = d.id;
-  const rangTxt = d.rang === 1 ? "<b>meilleure que toute la population actuelle !</b>" : "classée <b>n° " + d.rang + " sur " + d.taille + "</b> de la population actuelle";
-  res.innerHTML = "<div class='eti'>Votre contribution</div><div style='font-size:18px;margin:4px 0'>Votre jambe : pas de <b>" + fmt(d.mesures.pas) + " mm</b>, " + rangTxt + "</div>"
-    + (d.plafond ? "<p>Merci ! Le nombre maximal de contributions du jour est atteint : celle-ci n'est pas ajoutée.</p>" :
-      "<ol class='etapes'><li class='ok'>Calculée par votre ordinateur (120 générations)</li><li class='ok'>Vérifiée et classée par le serveur</li><li id='e3'>Ajoutée à la population de la signature " + (d.immediat ? "(calcul lancé, environ 1 minute)" : "(au prochain calcul, dans 10 minutes au plus)") + "</li><li id='e4'>Visible dans la signature si elle devient le champion</li></ol>")
-    + "<button onclick='location.reload()'>Recommencer un calcul</button>";
-  $("direct").style.display = "block"; images();
-  if (!d.plafond) suivre();
+  const rang = d.rang === 1 ? "<b>le meilleur des " + d.taille + " robots</b> de la journée" : (d.rang <= 3 ? "<b>" + d.rang + "e sur " + d.taille + "</b> (sur le podium)" : d.rang + "e sur " + d.taille);
+  etape("s2", "ok", "Vérifié par le serveur&nbsp;: votre robot est " + rang + ", tous critères confondus");
+  if (d.plafond) { etape("s3", "", "Le nombre maximal de contributions du jour est atteint : celle-ci n'est pas ajoutée. Merci quand même !"); return; }
+  etape("s3", "attente", "Ajout au robot de la signature… (quelques minutes)");
+  $("direct").style.display = "block"; images(); suivre();
 }
 function images() { const t = Date.now().toString(36); $("imgA").src = "/marcheur.gif?t=" + t; $("imgB").src = "/marcheur.png?t=" + t; }
 async function suivre() {
   const d = await (await fetch("/marcheur/public")).json();
   if (d.contrib_traite >= monId) {
-    $("e3").className = "ok"; $("e3").textContent = "Ajoutée à la population de la signature (génération " + d.generation + ")";
-    $("e4").className = d.champion_contrib === monId ? "ok" : "";
-    $("e4").innerHTML = d.champion_contrib === monId ? "<b>Votre jambe est le champion actuel : c'est elle qui marche dans la signature !</b>" : "Elle participe à l'évolution : ses descendants peuvent devenir champions.";
-    images(); setTimeout(suivre, 60000);
+    etape("s3", "ok", "Ajouté au robot de la signature");
+    etape("s4", d.champion_contrib === monId ? "ok" : "",
+      d.champion_contrib === monId ? "<b class='vert'>Oui&nbsp;! C'est maintenant votre robot qui marche dans la signature.</b>"
+        : "Pas cette fois&nbsp;: un autre robot reste meilleur. Le vôtre fait maintenant partie de la famille et ses descendants pourront gagner.");
+    images(); setTimeout(() => { images(); setTimeout(suivre, 60000); }, 60000);
   } else setTimeout(suivre, 15000);
 }
-demarrer().catch((e) => { $("res").style.display = "block"; $("res").textContent = "Impossible de charger la population : " + e; });
+const pre = new URLSearchParams(location.search).get("c");
+if (pre && OBJ[pre]) document.querySelector(".carte[data-c=" + pre + "]").classList.add("choisie");
 </script></body></html>`;
 }
 
