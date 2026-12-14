@@ -1,5 +1,7 @@
 import json, sys
 import os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','marcheur'))
+from bloc_signature import bloc as bloc_marcheur  # bandeau « mécanisme qui apprend à marcher »
 OUTDIR=os.environ.get('RB_OUT','out')
 L=json.load(open(os.path.join(OUTDIR,'layout.json')))
 INK='#1f2933'; G='#6a9a4a'; B=f'1px solid {INK}'; DK='#0d1015'
@@ -21,6 +23,7 @@ def cell(label,value,extra=''):
 <div style="font-size:9pt;color:{INK};line-height:1.3;">{value}</div></td>'''
 def build(url,title):
     watch=build_tree(L['tree'],url)
+    marcheur=bloc_marcheur(url('g','marcheur'))  # ajouté SOUS la signature : aucune tuile ne bouge
     dig=T('<tr>'+''.join(f'<td {TD}>{x}</td>' for x in [img(url('g','hh'),32,40),img(url('g','colon'),10,40),img(url('g','mm'),32,40),img(url('g','colon'),10,40),img(url('g','ss'),32,40)])+'</tr>')
     bottom=''.join([cell('Calibre','RB-26 Grande Complication'),cell('Tolérance','±&nbsp;0 retard'),cell('CAO','<b style="color:'+G+';">Autodesk&nbsp;Inventor</b>'),
      cell('Formation','<a href="https://www.cpnv.ch/formations/mct" style="color:#0563c1;">cpnv.ch/formations/mct</a>'),
@@ -63,7 +66,7 @@ def build(url,title):
  <tr><td colspan="4" style="padding:0;border:{B};">
   <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;"><tr>{bottom}</tr></table>
  </td></tr>
-</table>
+{marcheur}</table>
 </body></html>'''
 BASE='https://rb-horloge.rombmann.workers.dev'; V='?v='+os.environ.get('RB_VERSION','gc1')
 def live(kind,x):

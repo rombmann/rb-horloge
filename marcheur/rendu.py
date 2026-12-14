@@ -70,8 +70,8 @@ def _fond(e, s, espece, heure):
     d.text((x0, (H - 18) * K), f"Inventé par un algorithme génétique, calculé dans le cloud (GitHub Actions) · {heure}",
            font=f("sans", 8), fill=GRIS2)
     # courbe d'évolution de la note
-    cx0, cy0, cw, ch = (L - 196) * K, 46 * K, 180 * K, 46 * K
-    d.text((cx0, 31 * K), "NOTE DE MARCHE", font=f("sans", 8), fill=GRIS)
+    cx0, cy0, cw, ch = (L - 196) * K, 60 * K, 180 * K, 40 * K
+    d.text((cx0, 48 * K), "NOTE DE MARCHE", font=f("sans", 8), fill=GRIS)
     d.rectangle([cx0, cy0, cx0 + cw, cy0 + ch], outline=SOMBRE, width=K)
     hist = [h for h in e.historique if h[1] > 0]
     if len(hist) >= 2:
